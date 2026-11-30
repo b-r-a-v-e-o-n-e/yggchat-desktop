@@ -7,7 +7,7 @@ use crate::{
     ui::{add_contact, chat_list, info_panel, invites, join_group, mediators, new_group, profile, requests, settings, chat_view, theme::{palette, Palette}, welcome},
 };
 use eframe::egui::{
-    self, containers::panel::PanelState, vec2, Align, Align2, CentralPanel, Color32, FontId, Frame, Layout, Panel, Response, RichText, Sense, Shape, Stroke,
+    self, containers::panel::PanelState, vec2, Align, Align2, CentralPanel, Color32, FontId, Frame, Layout, Panel, Response, RichText, Sense, Shape, Stroke, TextEdit,
     Ui, Role, WidgetInfo,
 };
 
@@ -156,11 +156,15 @@ fn toolbar(app: &mut MimirDesktop, ui: &mut Ui, p: &Palette) {
 /// A clickable accent-coloured line under the toolbar (contact requests, group invites); true when clicked.
 fn banner(ui: &mut Ui, p: &Palette, text: String) -> bool {
     Frame::NONE
-        .fill(p.field)
+        .fill(p.accent.gamma_multiply(0.14))
+        .stroke(Stroke::new(1., p.accent.gamma_multiply(0.35)))
         .inner_margin(egui::Margin::symmetric(12, 8))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.add(egui::Label::new(RichText::new(text).color(p.accent)).sense(Sense::click())).on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("●").color(p.accent).size(16.));
+                ui.add(egui::Label::new(RichText::new(text).strong().color(p.text)).sense(Sense::click())).on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
+            }).inner
         })
         .inner
 }
@@ -243,7 +247,42 @@ pub fn show(app: &mut MimirDesktop, ui: &mut Ui) {
                 update::start(app, &ui.ctx().clone());
             }
             status_line(app, ui, &p);
-            chat_list::show(ui, &app.state.chats, &mut app.state.selected, &p, &mut app.state.thumbs, &app.paths.core_dir);
+            Frame::NONE.fill(p.list_bg).inner_margin(egui::Margin::symmetric(10, 8)).show(ui, |ui| {
+                let hint = tr(app.lang, Key::Search);
+                ui.horizontal(|ui| {
+                    let width = (ui.available_width() - 66.).max(60.);
+                    ui.add(TextEdit::singleline(&mut app.state.chat_search).hint_text(hint).desired_width(width));
+                    let qr = ui.button("QR").on_hover_text("Add contact from QR");
+                    egui::Popup::menu(&qr).show(|ui| {
+                        for (label, camera) in [("QR image…", false), ("Camera QR", true)] {
+                            if camera && !cfg!(target_os = "linux") { continue; }
+                            if ui.button(label).clicked() {
+                                if app.state.add_dialog.qr_scan.is_none() {
+                                    app.state.show_add_contact = true;
+                                    app.state.add_dialog.qr_error = None;
+                                    app.state.add_dialog.qr_scan = Some(crate::ui::contact_scan::pick(ui.ctx(), camera));
+                                }
+                                ui.close();
+                            }
+                        }
+                    });
+                });
+            });
+            let query = app.state.chat_search.trim().to_lowercase();
+            let visible_chats: Vec<_> = if query.is_empty() {
+                app.state.chats.clone()
+            } else {
+                app.state.chats.iter().filter(|r| {
+                    r.name.to_lowercase().contains(&query) || r.preview.to_lowercase().contains(&query)
+                }).cloned().collect()
+            };
+            let mut action = None;
+            chat_list::show(ui, &visible_chats, &mut app.state.selected, app.lang, &app.state.online, &p, &mut app.state.thumbs, &app.paths.core_dir, &mut action);
+            match action {
+                Some(chat_list::ListAction::ClearHistory(id)) => info_panel::prompt_clear(app, id),
+                Some(chat_list::ListAction::RemoveContact(id)) => info_panel::prompt_remove(app, id),
+                None => {}
+            }
         });
     let ctx = ui.ctx().clone();
     // Below 1000 px the info panel floats over the chat instead of narrowing it.

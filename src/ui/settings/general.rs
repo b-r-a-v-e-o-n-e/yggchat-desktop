@@ -24,6 +24,7 @@ const IMAGE_SIZES: [Key; 4] = [Key::ImageSizeNoResize, Key::ImageSize4k, Key::Im
 const VOICE: [(u32, Key); 3] = [(32000, Key::VoiceQuality32), (64000, Key::VoiceQuality64), (128000, Key::VoiceQuality128)];
 
 const FONT_NAMES: [Key; 5] = [Key::FontVerySmall, Key::FontSmall, Key::FontMedium, Key::FontLarge, Key::FontVeryLarge];
+const WALLPAPERS: [(&str, &str); 5] = [("classic", "Classic"), ("dots", "Soft dots"), ("grid", "Fine grid"), ("aurora", "Aurora"), ("waves", "Waves")];
 
 const SITE: &str = "https://mimir.im";
 
@@ -159,6 +160,19 @@ pub fn appearance(app: &mut MimirDesktop, ui: &mut egui::Ui) {
             ui.radio_value(&mut choice, v, name);
         }
     });
+    ui.separator();
+    ui.label(RichText::new("CHAT BACKGROUND").size(14.).color(p.text));
+    ui.label(RichText::new("Choose a wallpaper for the conversation area.").size(12.).color(p.text_dim));
+    let mut wallpaper = app.settings.wallpaper.clone();
+    ui.horizontal_wrapped(|ui| {
+        for (value, label) in WALLPAPERS {
+            let selected = wallpaper == value;
+            let text = if selected { format!("✓ {label}") } else { label.to_string() };
+            if ui.add(Button::new(text).fill(if selected { p.accent.gamma_multiply(0.18) } else { p.field }).stroke(Stroke::new(1., if selected { p.accent } else { p.divider }))).clicked() {
+                wallpaper = value.to_string();
+            }
+        }
+    });
     if dark != app.settings.dark {
         app.settings.dark = dark;
         ui.ctx().set_theme(theme_preference(dark));
@@ -170,6 +184,10 @@ pub fn appearance(app: &mut MimirDesktop, ui: &mut egui::Ui) {
         // The chat list holds localized text («Избранное», previews).
         // ponytail: the audio player keeps the language it started with until restart (its error texts only).
         app.state.chats = build_chat_list(&app.core, app.lang);
+        save(app);
+    }
+    if wallpaper != app.settings.wallpaper {
+        app.settings.wallpaper = wallpaper;
         save(app);
     }
 }

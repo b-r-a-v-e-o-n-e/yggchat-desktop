@@ -5,7 +5,7 @@ use crate::{
     i18n::{tr, Key},
 };
 use crate::{media::avatar::resolve, ui::{avatar::{self, avatar_color}, theme::{dialog, dialog_title, palette, primary_button}}};
-use eframe::egui::{self, Align, Button, Id, Layout, ScrollArea};
+use eframe::egui::{self, Align, Button, Frame, Id, Layout, RichText, ScrollArea};
 use mimir::MimirError;
 
 /// Android onAccept: accept in storage, then send the response (the core does not send it itself).
@@ -52,25 +52,29 @@ pub fn show(app: &mut MimirDesktop, ctx: &egui::Context) {
         }
         ScrollArea::vertical().max_height(360.).show(ui, |ui| {
             for q in &app.state.requests {
-                ui.separator();
-                let name = crate::model::chat_list::display_name(&q.nickname, &q.pubkey);
-                ui.horizontal(|ui| {
-                    // 48 px in contact requests.
-                    avatar::show(ui, &mut app.state.thumbs, resolve(&app.paths.core_dir, &q.avatar).as_deref(), avatar_color(&q.pubkey), 48., 3.);
-                    ui.vertical(|ui| {
-                        ui.strong(name);
-                        if !q.message.is_empty() {
-                            ui.label(&q.message);
+                ui.add_space(4.);
+                Frame::NONE.fill(p.field.gamma_multiply(0.45)).stroke(eframe::egui::Stroke::new(1., p.accent.gamma_multiply(0.35))).inner_margin(egui::Margin::symmetric(12, 10)).show(ui, |ui| {
+                    let name = crate::model::chat_list::display_name(&q.nickname, &q.pubkey);
+                    ui.horizontal(|ui| {
+                        // 48 px in contact requests.
+                        avatar::show(ui, &mut app.state.thumbs, resolve(&app.paths.core_dir, &q.avatar).as_deref(), avatar_color(&q.pubkey), 48., 3.);
+                        ui.vertical(|ui| {
+                            ui.label(RichText::new("NEW CONTACT REQUEST").strong().color(p.accent).size(11.));
+                            ui.strong(name);
+                            if !q.message.is_empty() {
+                                ui.label(&q.message);
+                            }
+                        });
+                    });
+                    ui.add_space(6.);
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if ui.add_enabled(started, primary_button(&p, tr(lang, Key::Accept))).clicked() {
+                            chosen = Some((q.id, q.pubkey.clone(), true));
+                        }
+                        if ui.add_enabled(started, Button::new(tr(lang, Key::Decline))).clicked() {
+                            chosen = Some((q.id, q.pubkey.clone(), false));
                         }
                     });
-                });
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui.add_enabled(started, primary_button(&p, tr(lang, Key::Accept))).clicked() {
-                        chosen = Some((q.id, q.pubkey.clone(), true));
-                    }
-                    if ui.add_enabled(started, Button::new(tr(lang, Key::Decline))).clicked() {
-                        chosen = Some((q.id, q.pubkey.clone(), false));
-                    }
                 });
             }
         });

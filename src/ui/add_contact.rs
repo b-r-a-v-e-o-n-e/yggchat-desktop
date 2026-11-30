@@ -7,7 +7,7 @@ use crate::{
     ui::join_group,
 };
 use crate::ui::theme::{dialog, dialog_title, field_label, palette, primary_button};
-use eframe::egui::{self, Align, Color32, Id, Layout, TextEdit};
+use eframe::egui::{self, vec2, Align, Color32, Frame, Id, Layout, RichText, TextEdit};
 
 /// A group or channel link in the key field goes to the join dialog. True when the input was one.
 fn route_group_link(app: &mut MimirDesktop) -> bool {
@@ -88,29 +88,36 @@ pub fn show(app: &mut MimirDesktop, ctx: &egui::Context) {
         let p = palette(ui.visuals().dark_mode);
         let d = &mut app.state.add_dialog;
         dialog_title(ui, tr(lang, Key::AddContact));
-        let l = field_label(ui, &p, tr(lang, Key::ContactName));
-        ui.add(TextEdit::singleline(&mut d.name).hint_text(tr(lang, Key::NameHint)).desired_width(f32::INFINITY)).labelled_by(l.id);
-        let l = field_label(ui, &p, tr(lang, Key::PublicKeyOrLink));
-        let key = ui.add(TextEdit::singleline(&mut d.key).desired_width(f32::INFINITY)).labelled_by(l.id);
-        if key.changed() {
-            d.error = None;
-            edited = true;
-        }
-        ui.horizontal(|ui| {
-            if ui.add_enabled(d.qr_scan.is_none(), egui::Button::new("QR image…")).clicked() {
-                d.qr_error = None;
-                d.qr_scan = Some(crate::ui::contact_scan::pick(ctx, false));
+        Frame::NONE.fill(p.field.gamma_multiply(0.4)).inner_margin(egui::Margin::symmetric(12, 10)).show(ui, |ui| {
+            ui.label(RichText::new("Paste a public key or scan a QR to add someone quickly.").size(12.).color(p.text_dim));
+            ui.add_space(8.);
+            let l = field_label(ui, &p, tr(lang, Key::ContactName));
+            ui.add(TextEdit::singleline(&mut d.name).hint_text(tr(lang, Key::NameHint)).desired_width(f32::INFINITY)).labelled_by(l.id);
+            let l = field_label(ui, &p, tr(lang, Key::PublicKeyOrLink));
+            let key = ui.add(TextEdit::singleline(&mut d.key).desired_width(f32::INFINITY)).labelled_by(l.id);
+            if key.changed() {
+                d.error = None;
+                edited = true;
             }
-            if cfg!(target_os = "linux") && ui.add_enabled(d.qr_scan.is_none(), egui::Button::new("Camera QR")).clicked() {
-                d.qr_error = None;
-                d.qr_scan = Some(crate::ui::contact_scan::pick(ctx, true));
-            }
+            ui.add_space(6.);
+            ui.columns(if cfg!(target_os = "linux") { 2 } else { 1 }, |cols| {
+                if cols[0].add_enabled(d.qr_scan.is_none(), egui::Button::new("🖼 QR image").min_size(vec2(0., 34.))).clicked() {
+                    d.qr_error = None;
+                    d.qr_scan = Some(crate::ui::contact_scan::pick(ctx, false));
+                }
+                if cfg!(target_os = "linux") {
+                    if cols[1].add_enabled(d.qr_scan.is_none(), egui::Button::new("📷 Camera QR").min_size(vec2(0., 34.))).clicked() {
+                        d.qr_error = None;
+                        d.qr_scan = Some(crate::ui::contact_scan::pick(ctx, true));
+                    }
+                }
+            });
+            if d.qr_scan.is_some() { ui.weak("Reading QR…"); }
+            if let Some(e) = &d.qr_error { ui.colored_label(Color32::RED, e); }
+            let l = field_label(ui, &p, tr(lang, Key::RequestMessage));
+            ui.add(TextEdit::multiline(&mut d.message).hint_text(tr(lang, Key::RequestMessageHint)).desired_rows(3).desired_width(f32::INFINITY))
+                .labelled_by(l.id);
         });
-        if d.qr_scan.is_some() { ui.weak("Reading QR…"); }
-        if let Some(e) = &d.qr_error { ui.colored_label(Color32::RED, e); }
-        let l = field_label(ui, &p, tr(lang, Key::RequestMessage));
-        ui.add(TextEdit::multiline(&mut d.message).hint_text(tr(lang, Key::RequestMessageHint)).desired_rows(3).desired_width(f32::INFINITY))
-            .labelled_by(l.id);
         if let Some(e) = d.error {
             ui.colored_label(Color32::from_rgb(0xF4, 0x43, 0x36), tr(lang, e));
         }

@@ -174,6 +174,8 @@ pub struct AppState {
     pub new_group: Option<crate::ui::new_group::NewGroupDialog>,
     /// Set by toolbar buttons; opens the add-contact dialog.
     pub show_add_contact: bool,
+    /// Filter typed above the chat list.
+    pub chat_search: String,
     pub show_profile: bool,
     /// Our stored account avatar path for the main toolbar; `None` until first read (empty = none).
     pub own_avatar: Option<String>,

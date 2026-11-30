@@ -84,6 +84,19 @@ fn act(app: &mut MimirDesktop, a: Act) {
     }
 }
 
+
+pub fn prompt_clear(app: &mut MimirDesktop, id: i64) {
+    app.state.selected = Some(ChatKey::Contact(id));
+    app.state.info_open = false;
+    app.state.contact_ui.dialog = Some(Dialog::Clear);
+}
+
+pub fn prompt_remove(app: &mut MimirDesktop, id: i64) {
+    app.state.selected = Some(ChatKey::Contact(id));
+    app.state.info_open = false;
+    app.state.contact_ui.dialog = Some(Dialog::Remove);
+}
+
 /// A storage call behind menu item `what` failed: said in the status line.
 fn failed(app: &mut MimirDesktop, what: Key, e: mimir::MimirError) {
     app.error_text(format!("{}: {e}", tr(app.lang, what)));

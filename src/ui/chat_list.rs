@@ -1,19 +1,30 @@
 //! Left column rows (mockup option B): avatar, name, preview, time, unread badge.
 use crate::{
+    i18n::{tr, Lang, Key},
     media::{avatar::resolve, thumbs::ThumbCache},
     model::{chat_key::ChatKey, chat_list::{ChatRow, Request}},
     ui::{avatar::{self, avatar_color, avatar_seed_color, paint_saved}, theme::Palette},
 };
 use eframe::egui::{
-    pos2, vec2, Align2, Color32, CornerRadius, FontFamily, FontId, Rect, Response, ScrollArea, Sense, Stroke,
+    pos2, vec2, Align2, Color32, CornerRadius, FontFamily, FontId, Rect, ScrollArea, Sense, Stroke,
     Painter, Pos2, Shape, Ui, Role, WidgetInfo,
 };
-use std::path::Path;
+use std::{collections::HashSet, path::Path};
 use time::{OffsetDateTime, UtcOffset};
 
 /// A 48 px avatar with 8 px above and below.
 const ROW_H: f32 = 64.;
 const RIGHT_W: f32 = 46.;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ListAction {
+    ClearHistory(i64),
+    RemoveContact(i64),
+}
+
+struct RowResult {
+    clicked: bool,
+}
 
 /// Today (the day of `now_ms`) as HH:MM, otherwise DD.MM; empty when there is no message.
 fn fmt_time(ms: i64, now_ms: i64) -> String {
@@ -41,11 +52,21 @@ fn badge(r: &ChatRow) -> Option<String> {
     }
 }
 
-fn row(ui: &mut Ui, r: &ChatRow, selected: bool, p: &Palette, thumbs: &mut ThumbCache, data_dir: &Path) -> Response {
+fn row(
+    ui: &mut Ui,
+    r: &ChatRow,
+    selected: bool,
+    online: bool,
+    lang: Lang,
+    p: &Palette,
+    thumbs: &mut ThumbCache,
+    data_dir: &Path,
+    action: &mut Option<ListAction>,
+) -> RowResult {
     let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::click());
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, &r.name));
     if !ui.is_rect_visible(rect) {
-        return resp;
+        return RowResult { clicked: resp.clicked() };
     }
     let dark = ui.visuals().dark_mode;
     let g = ui.painter();
@@ -64,6 +85,11 @@ fn row(ui: &mut Ui, r: &ChatRow, selected: bool, p: &Palette, thumbs: &mut Thumb
         // Android getAvatarColor(chatId.toString().toByteArray()).
         ChatKey::Group(id) => avatar::paint(ui, thumbs, av, path.as_deref(), avatar_seed_color(id.to_string().as_bytes(), dark), 3.),
         ChatKey::Contact(_) => avatar::paint(ui, thumbs, av, path.as_deref(), avatar_color(&r.pubkey), 3.),
+    }
+    if matches!(r.key, ChatKey::Contact(id) if id != crate::model::chat_list::SAVED_ID) {
+        let dot = Rect::from_center_size(pos2(av.right() - 4., av.bottom() - 4.), vec2(11., 11.));
+        g.circle_filled(dot.center(), 5.5, if online { Color32::from_rgb(0x40, 0xC4, 0x63) } else { Color32::from_gray(0x86) });
+        g.circle_stroke(dot.center(), 5.5, Stroke::new(1.5, p.list_bg));
     }
 
     let text_x = av.right() + 9.;
@@ -86,13 +112,30 @@ fn row(ui: &mut Ui, r: &ChatRow, selected: bool, p: &Palette, thumbs: &mut Thumb
 
     g.text(pos2(rect.right() - 9., rect.top() + 13.), Align2::RIGHT_TOP, fmt_time(r.time, OffsetDateTime::now_utc().unix_timestamp() * 1000), FontId::proportional(11.), p.text_dim);
     if let Some(text) = badge(r) {
+        let bg = if matches!(r.request, Request::Pending | Request::Declined) { p.accent } else { Color32::from_rgb(0x80, 0x80, 0x80) };
         let galley = g.layout_no_wrap(text, FontId::proportional(10.5), Color32::WHITE);
         let w = (galley.size().x + 10.).max(16.);
         let pill = Rect::from_min_size(pos2(rect.right() - 9. - w, rect.top() + 34.), vec2(w, 16.));
-        g.rect_filled(pill, CornerRadius::same(2), Color32::from_rgb(0x80, 0x80, 0x80));
+        g.rect_filled(pill, CornerRadius::same(2), bg);
         g.galley(pill.center() - galley.size() / 2., galley, Color32::WHITE);
     }
-    resp
+
+    let clicked = resp.clicked();
+    if let ChatKey::Contact(id) = r.key {
+        if id != crate::model::chat_list::SAVED_ID {
+            resp.context_menu(|ui| {
+                if ui.button(tr(lang, Key::ClearHistory)).clicked() {
+                    *action = Some(ListAction::ClearHistory(id));
+                    ui.close();
+                }
+                if ui.button(tr(lang, Key::RemoveContact)).clicked() {
+                    *action = Some(ListAction::RemoveContact(id));
+                    ui.close();
+                }
+            });
+        }
+    }
+    RowResult { clicked }
 }
 
 /// MDI account-multiple-outline (assets/icons) as strokes, in a `size` square at `at`.
@@ -134,11 +177,22 @@ fn paint_muted_bell(g: &Painter, at: Pos2, size: f32, c: Color32) {
     g.line_segment([pt(3., 3.), pt(21., 21.)], s);
 }
 
-pub fn show(ui: &mut Ui, chats: &[ChatRow], selected: &mut Option<ChatKey>, p: &Palette, thumbs: &mut ThumbCache, data_dir: &Path) {
+pub fn show(
+    ui: &mut Ui,
+    chats: &[ChatRow],
+    selected: &mut Option<ChatKey>,
+    lang: Lang,
+    online: &HashSet<Vec<u8>>,
+    p: &Palette,
+    thumbs: &mut ThumbCache,
+    data_dir: &Path,
+    action: &mut Option<ListAction>,
+) {
     ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 0.;
         for r in chats {
-            if row(ui, r, *selected == Some(r.key), p, thumbs, data_dir).clicked() {
+            let is_online = matches!(r.key, ChatKey::Contact(_)) && online.contains(&r.pubkey);
+            if row(ui, r, *selected == Some(r.key), is_online, lang, p, thumbs, data_dir, action).clicked {
                 *selected = Some(r.key);
             }
         }

@@ -34,6 +34,21 @@ pub enum Section {
     About,
 }
 
+fn section_icon(section: Section) -> &'static str {
+    match section {
+        Section::Receive => "👥",
+        Section::Images => "🖼",
+        Section::Priority => "⚙",
+        Section::Voice => "🎤",
+        Section::Font => "🔤",
+        Section::Appearance => "🎨",
+        Section::Backup => "💾",
+        Section::Files => "📁",
+        Section::Advanced => "🛠",
+        Section::About => "ℹ",
+    }
+}
+
 impl Section {
     pub const ALL: [Section; 10] = [
         Section::Receive, Section::Images, Section::Priority, Section::Voice, Section::Font,
@@ -309,13 +324,14 @@ fn body(app: &mut MimirDesktop, ui: &mut egui::Ui, section: Section) {
 }
 
 /// A left-aligned category row (Android settings rows are left-aligned titles); accent fill when selected.
-fn nav_row(ui: &mut egui::Ui, p: &Palette, text: &str, selected: bool) -> bool {
+fn nav_row(ui: &mut egui::Ui, p: &Palette, text: &str, icon: &str, selected: bool) -> bool {
     let (rect, resp) = ui.allocate_exact_size(vec2(NAV_W, 32.), Sense::click());
     resp.widget_info(|| WidgetInfo::selected(Role::Button, true, selected, text));
     let fill = if selected { p.accent } else if resp.hovered() { p.field } else { Color32::TRANSPARENT };
     ui.painter().rect_filled(rect, 3., fill);
     let color = if selected { Color32::BLACK } else { p.text };
-    ui.painter().text(rect.left_center() + vec2(12., 0.), Align2::LEFT_CENTER, text, FontId::proportional(14.), color);
+    ui.painter().text(rect.left_center() + vec2(10., 0.), Align2::LEFT_CENTER, icon, FontId::proportional(14.), color);
+    ui.painter().text(rect.left_center() + vec2(34., 0.), Align2::LEFT_CENTER, text, FontId::proportional(13.), color);
     resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
 }
 
@@ -350,7 +366,7 @@ pub fn show(app: &mut MimirDesktop, ctx: &egui::Context) {
             ui.allocate_ui_with_layout(vec2(NAV_W, h), Layout::top_down(Align::Min), |ui| {
                 ui.spacing_mut().item_spacing.y = 2.;
                 for s in Section::ALL {
-                    if nav_row(ui, &p, tr(lang, s.title()), app.state.settings_ui.section == s) {
+                    if nav_row(ui, &p, tr(lang, s.title()), section_icon(s), app.state.settings_ui.section == s) {
                         app.state.settings_ui.section = s;
                         if s == Section::Files && !app.state.settings_ui.files_loading {
                             app.state.settings_ui.files = None;

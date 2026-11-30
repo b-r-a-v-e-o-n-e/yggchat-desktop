@@ -58,6 +58,20 @@ fn paint_rounded(painter: &Painter, rect: Rect, base: Color32, r: f32) {
     painter.add(Shape::mesh(mesh));
 }
 
+fn paint_person_icon(painter: &Painter, rect: Rect, color: Color32) {
+    let c = rect.center();
+    let k = rect.width() / 48.0;
+    let stroke = Stroke::new((1.8 * k).max(1.0), color);
+    painter.circle_stroke(c + vec2(0.0, -8.0 * k), 6.0 * k, stroke);
+    let arc = |cx: f32, cy: f32, r: f32, from: f32, to: f32| -> Vec<Pos2> {
+        (0..=14)
+            .map(|i| (from + (to - from) * i as f32 / 14.0).to_radians())
+            .map(|a| c + vec2((cx + r * a.cos()) * k, (cy + r * a.sin()) * k))
+            .collect()
+    };
+    painter.add(Shape::line(arc(0.0, 10.0, 11.0, 200.0, 340.0), stroke));
+}
+
 /// Saved Messages avatar: accent placeholder with a white bookmark, scaled to `rect` (drawn for 38 px).
 pub fn paint_saved(painter: &Painter, rect: Rect, accent: Color32) {
     paint_placeholder(painter, rect, accent);
@@ -73,7 +87,10 @@ pub fn paint(ui: &Ui, thumbs: &mut ThumbCache, rect: Rect, path: Option<&Path>, 
     let px = (rect.width() * ui.ctx().pixels_per_point()).ceil() as u32;
     match path.map(|p| thumbs.get_square(ui.ctx(), p, px)) {
         Some(Thumb::Ready(tex, _)) => Image::new(&tex).corner_radius(radius).paint_at(ui, rect),
-        _ => paint_rounded(ui.painter(), rect, base, radius),
+        _ => {
+            paint_rounded(ui.painter(), rect, base, radius);
+            paint_person_icon(ui.painter(), rect, Color32::from_white_alpha(210));
+        },
     }
 }
 

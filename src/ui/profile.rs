@@ -137,9 +137,9 @@ pub fn show(app: &mut MimirDesktop, ctx: &egui::Context) {
         ui.label(RichText::new(format!("{a}\n{b}")).font(FontId::monospace(14.)));
         field_label(ui, &pal, tr(lang, Key::ShareContact));
         let w = ui.available_width();
-        copy_id = ui.add_sized([w, 30.], Button::new(tr(lang, Key::CopyId))).clicked();
-        copy_link = ui.add_sized([w, 30.], Button::new(tr(lang, Key::CopyLink))).clicked();
-        show_qr = ui.add_sized([w, 30.], Button::new(tr(lang, Key::ShowQr))).clicked();
+        copy_id = ui.add_sized([w, 34.], primary_button(&pal, tr(lang, Key::CopyId))).clicked();
+        copy_link = ui.add_sized([w, 34.], Button::new(tr(lang, Key::CopyLink)).fill(pal.field)).clicked();
+        show_qr = ui.add_sized([w, 34.], Button::new(tr(lang, Key::ShowQr)).fill(pal.field)).clicked();
         ui.add_space(8.);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             done = ui.button(tr(lang, Key::Close)).clicked();

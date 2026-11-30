@@ -79,6 +79,63 @@ fn now_ms() -> i64 {
     OffsetDateTime::now_utc().unix_timestamp() * 1000
 }
 
+fn paint_chat_background(ui: &Ui, p: &Palette, wallpaper: &str) {
+    let rect = ui.available_rect_before_wrap().intersect(ui.clip_rect());
+    if !rect.is_positive() { return; }
+    let painter = ui.painter().with_clip_rect(rect);
+    painter.rect_filled(rect, 0., p.canvas);
+    match wallpaper {
+        "dots" => {
+            let mut y = rect.top() + 24.;
+            while y < rect.bottom() {
+                let mut x = rect.left() + 24.;
+                while x < rect.right() {
+                    painter.circle_filled(pos2(x, y), 1.5, p.divider.gamma_multiply(0.45));
+                    x += 28.;
+                }
+                y += 28.;
+            }
+        }
+        "grid" => {
+            let mut x = rect.left();
+            while x < rect.right() {
+                painter.vline(x, rect.y_range(), Stroke::new(1., p.divider.gamma_multiply(0.3)));
+                x += 28.;
+            }
+            let mut y = rect.top();
+            while y < rect.bottom() {
+                painter.hline(rect.x_range(), y, Stroke::new(1., p.divider.gamma_multiply(0.3)));
+                y += 28.;
+            }
+        }
+        "aurora" => {
+            for (center, radius, alpha) in [
+                (pos2(rect.left() + rect.width() * 0.15, rect.top() + rect.height() * 0.2), 180., 0.12),
+                (pos2(rect.left() + rect.width() * 0.8, rect.top() + rect.height() * 0.18), 220., 0.10),
+                (pos2(rect.left() + rect.width() * 0.55, rect.top() + rect.height() * 0.75), 260., 0.08),
+            ] {
+                painter.circle_filled(center, radius, p.accent.gamma_multiply(alpha));
+            }
+        }
+        "waves" => {
+            let mut y = rect.top() + 20.;
+            while y < rect.bottom() + 20. {
+                let points: Vec<_> = (0..=24)
+                    .map(|i| {
+                        let t = i as f32 / 24.0;
+                        let x = rect.left() + rect.width() * t;
+                        let dy = (t * std::f32::consts::TAU * 2.0).sin() * 5.0;
+                        pos2(x, y + dy)
+                    })
+                    .collect();
+                painter.add(Shape::line(points, Stroke::new(1., p.divider.gamma_multiply(0.42))));
+                y += 24.;
+            }
+        }
+        _ => {}
+    }
+}
+
 /// Text of a message for display, copy and forward; non-text bodies show their chat-list preview.
 fn text_of(m: &StoredMessage, lang: Lang) -> (String, bool) {
     match decode(m.msg_type, m.data.as_deref()) {
@@ -820,7 +877,11 @@ pub fn show(app: &mut MimirDesktop, ui: &mut Ui, p: &Palette) {
         posters: &mut app.state.posters, ffmpeg: app.state.ffmpeg.as_deref(), player: &app.player,
         font: app.settings.message_font,
     };
-    crate::ui::chat_background::paint(ui);
+    if app.settings.wallpaper == "classic" {
+        crate::ui::chat_background::paint(ui);
+    } else {
+        paint_chat_background(ui, p, &app.settings.wallpaper);
+    }
     show_timeline(ui, timeline, |t| t.load_older(&core), |ui, m| message_row(ui, m, &mut cx));
     if let Some(a) = message_menu::show(&ctx, menu, lang) {
         actions.push(a);

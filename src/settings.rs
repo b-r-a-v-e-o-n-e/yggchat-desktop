@@ -28,6 +28,8 @@ pub struct Settings {
     pub check_updates: bool,
     /// Local composer emoji history (not part of the wire protocol).
     pub composer_recent: Vec<String>,
+    /// Built-in chat background style.
+    pub wallpaper: String,
 }
 
 /// A Yggdrasil peer as Android's PeerProvider stores it (`+url` enabled, `-url` disabled).
@@ -107,6 +109,7 @@ impl Default for Settings {
             android_extra: vec![],
             check_updates: true,
             composer_recent: Vec::new(),
+            wallpaper: "classic".into(),
         }
     }
 }
