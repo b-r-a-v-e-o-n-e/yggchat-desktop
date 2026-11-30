@@ -63,6 +63,25 @@ pub fn show(app: &mut MimirDesktop, ctx: &egui::Context) {
         return;
     }
     let (lang, started) = (app.lang, app.state.core_started);
+    let d = &mut app.state.add_dialog;
+    if let Some(scan) = &d.qr_scan {
+        match scan.try_recv() {
+            Ok(Ok(raw)) => {
+                d.qr_scan = None;
+                match crate::model::links::parse_qr_contact(&raw) {
+                    Some((key, name)) => {
+                        d.key = hex::encode(key);
+                        if d.name.trim().is_empty() { d.name = name.unwrap_or_default(); }
+                        d.error = None; d.qr_error = None;
+                    }
+                    None => d.qr_error = Some("Not a valid Mimir contact QR.".into()),
+                }
+            }
+            Ok(Err(e)) => { d.qr_scan = None; d.qr_error = Some(e); }
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => { d.qr_scan = None; }
+            Err(std::sync::mpsc::TryRecvError::Empty) => ctx.request_repaint_after(std::time::Duration::from_millis(250)),
+        }
+    }
     let (mut go, mut cancel, mut edited) = (false, false, false);
     let r = dialog(ctx, Id::unique("add_contact")).show(ctx, |ui| {
         ui.set_width(380.);
@@ -77,6 +96,18 @@ pub fn show(app: &mut MimirDesktop, ctx: &egui::Context) {
             d.error = None;
             edited = true;
         }
+        ui.horizontal(|ui| {
+            if ui.add_enabled(d.qr_scan.is_none(), egui::Button::new("QR image…")).clicked() {
+                d.qr_error = None;
+                d.qr_scan = Some(crate::ui::contact_scan::pick(ctx, false));
+            }
+            if cfg!(target_os = "linux") && ui.add_enabled(d.qr_scan.is_none(), egui::Button::new("Camera QR")).clicked() {
+                d.qr_error = None;
+                d.qr_scan = Some(crate::ui::contact_scan::pick(ctx, true));
+            }
+        });
+        if d.qr_scan.is_some() { ui.weak("Reading QR…"); }
+        if let Some(e) = &d.qr_error { ui.colored_label(Color32::RED, e); }
         let l = field_label(ui, &p, tr(lang, Key::RequestMessage));
         ui.add(TextEdit::multiline(&mut d.message).hint_text(tr(lang, Key::RequestMessageHint)).desired_rows(3).desired_width(f32::INFINITY))
             .labelled_by(l.id);

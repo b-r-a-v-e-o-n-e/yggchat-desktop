@@ -26,6 +26,8 @@ pub struct Settings {
     pub android_extra: Vec<PrefEntry>,
     /// «Автоматическая проверка обновлений»: at start and once a day (`platform::update`).
     pub check_updates: bool,
+    /// Local composer emoji history (not part of the wire protocol).
+    pub composer_recent: Vec<String>,
 }
 
 /// A Yggdrasil peer as Android's PeerProvider stores it (`+url` enabled, `-url` disabled).
@@ -104,6 +106,7 @@ impl Default for Settings {
             call_mediator: String::new(),
             android_extra: vec![],
             check_updates: true,
+            composer_recent: Vec::new(),
         }
     }
 }

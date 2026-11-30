@@ -8,6 +8,7 @@ pub mod chat_list;
 pub mod chat_view;
 pub mod composer;
 pub mod contact_picker;
+pub mod contact_scan;
 pub mod group_info;
 pub mod image_viewer;
 pub mod info_panel;

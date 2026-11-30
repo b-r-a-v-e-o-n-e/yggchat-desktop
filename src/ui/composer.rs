@@ -20,6 +20,7 @@ const BUTTON: f32 = 30.;
 #[derive(Default)]
 pub struct Composer {
     pub text: String,
+    emoji_open: bool,
     /// Whether the text field had focus last frame; a synced draft never overwrites a field being typed in.
     pub focused: bool,
     want_focus: bool,
@@ -69,6 +70,7 @@ pub fn switch_chat(app: &mut MimirDesktop, old: Option<ChatKey>, new: ChatKey) {
         app.state.composer.text.clear();
     }
     // ponytail: a staged attachment is not part of the draft; switching chats drops it.
+    app.state.composer.emoji_open = false;
     app.state.composer.clear_attachments();
     app.state.composer.voice.reset();
     app.state.composer.video.reset();
@@ -162,9 +164,44 @@ pub fn show(app: &mut MimirDesktop, ui: &mut Ui, p: &Palette) {
             record_bar::bar(app, ui, BUTTON, p);
             return;
         }
+        if app.state.composer.emoji_open {
+            let groups = [
+                ("Recent", app.settings.composer_recent.join(" ")),
+                ("Faces", "😀 😃 😄 😁 😆 😅 😂 🤣 😊 🙂 😉 😍 🥰 😘 😎 🤔 😴 😢 😡 😱 🙄 😇 🥳 😭 😋 🤗".into()),
+                ("Gestures", "👍 👎 👋 ✌️ 🤝 👏 🙌 🙏 💪 👌 🤞 👊 ✊ 🤙".into()),
+                ("Symbols", "❤️ 💙 💚 💛 💜 🖤 🤍 💔 💕 💖 💯 🔥 ⭐ ✨ 🎉 🎈 ✅ ❌".into()),
+                ("Nature", "🐶 🐱 🐭 🐰 🦊 🐻 🐼 🐸 🌻 🌹 🌲 🌍 ☀️ 🌙 🌈 ⚡ 🍀 ☕ 🍕 🚗".into()),
+            ];
+            let mut chosen = None;
+            ScrollArea::vertical().id_salt("composer_emojis").max_height(180.).show(ui, |ui| {
+                for (label, emojis) in groups {
+                    if emojis.is_empty() { continue; }
+                    ui.weak(label);
+                    ui.horizontal_wrapped(|ui| {
+                        for emoji in emojis.split_whitespace() {
+                            if ui.button(egui::RichText::new(emoji).size(22.)).clicked() { chosen = Some(emoji.to_string()); }
+                        }
+                    });
+                }
+            });
+            if let Some(emoji) = chosen {
+                let c = &mut app.state.composer;
+                if c.text.encode_utf16().count() + emoji.encode_utf16().count() <= MAX_CHARS {
+                    c.text.push_str(&emoji);
+                    let recent = &mut app.settings.composer_recent;
+                    recent.retain(|e| e != &emoji); recent.insert(0, emoji); recent.truncate(24);
+                    let _ = app.settings.save(&app.paths.settings_file);
+                    c.emoji_open = false; c.want_focus = true;
+                }
+            }
+        }
         ui.horizontal(|ui| {
             pick = attach_panel::clip_button(ui, BUTTON, tr(lang, K::SendFile), started, p);
-            let w = ui.available_width() - 2. * (BUTTON + ui.spacing().item_spacing.x);
+            if ui.add_sized(vec2(BUTTON, BUTTON), Button::new("☺")).on_hover_text("Emoji").clicked() {
+                app.state.composer.emoji_open = !app.state.composer.emoji_open;
+                submit = false;
+            }
+            let w = (ui.available_width() - 2. * (BUTTON + ui.spacing().item_spacing.x)).max(32.);
             let c = &mut app.state.composer;
             // The row is only as tall as the previous frame's field, so the field is sized from that (up to 120 px, then it scrolls).
             let out = ScrollArea::vertical().max_height(120.).min_scrolled_height(c.input_h.max(BUTTON)).max_width(w).show(ui, |ui| {

@@ -85,6 +85,8 @@ pub struct AddContactDialog {
     pub key: String,
     pub message: String,
     pub error: Option<crate::i18n::Key>,
+    pub qr_error: Option<String>,
+    pub qr_scan: Option<crate::ui::contact_scan::Scan>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
