@@ -52,6 +52,13 @@ fn harness(mut settings: Settings, tofu: bool) -> Harness<'static, MimirDesktop>
     let core = core::open(&paths).unwrap();
     settings.lang = Some(Lang::Ru);
     let b = Harness::builder().with_context_setup(theme::install);
+    // egui_kittest applies its builder theme after the eframe constructor.
+    // Match an explicit app preference; keep the harness default for System.
+    let b = match settings.dark {
+        Some(true) => b.with_theme(eframe::egui::Theme::Dark),
+        Some(false) => b.with_theme(eframe::egui::Theme::Light),
+        None => b,
+    };
     let b = if tofu { b.allow_missing_glyphs() } else { b };
     // Built on the harness's own context, and run through eframe::App (logic + ui) like the real window.
     b.build_eframe(move |cc| {
