@@ -7,7 +7,7 @@ use crate::{
     ui::{add_contact, chat_list, info_panel, invites, join_group, mediators, new_group, profile, requests, settings, chat_view, theme::{palette, Palette}, welcome},
 };
 use eframe::egui::{
-    self, containers::panel::PanelState, vec2, Align, Align2, CentralPanel, Color32, FontId, Frame, Layout, Panel, Response, RichText, Sense, Shape, Stroke, TextEdit,
+    self, containers::panel::PanelState, vec2, Align, CentralPanel, Color32, Frame, Layout, Panel, Response, RichText, Sense, Shape, Stroke, TextEdit,
     Ui, Role, WidgetInfo,
 };
 
@@ -76,13 +76,33 @@ fn theme_button(ui: &mut Ui, dark: bool, label: &str) -> Response {
     if resp.hovered() {
         ui.painter().rect_filled(rect, 10., Color32::from_white_alpha(24));
     }
-    ui.painter().text(
-        rect.center(),
-        Align2::CENTER_CENTER,
-        if dark { "☀" } else { "☾" },
-        FontId::proportional(18.),
-        Color32::WHITE,
-    );
+    // Draw the sun/moon rather than relying on an installed Unicode glyph.
+    let painter = ui.painter();
+    let center = rect.center();
+    let stroke = Stroke::new(1.6, Color32::WHITE);
+    if dark {
+        painter.circle_stroke(center, 4.5, stroke);
+        for i in 0..8 {
+            let a = i as f32 * std::f32::consts::TAU / 8.;
+            let v = vec2(a.cos(), a.sin());
+            painter.line_segment([center + v * 7., center + v * 10.], stroke);
+        }
+    } else {
+        // Outer arc, followed by a concave quadratic arc, makes a crescent.
+        let mut points: Vec<_> = (0..=24).map(|i| {
+            let a = (55.0_f32 + 250. * i as f32 / 24.).to_radians();
+            center + vec2(a.cos(), a.sin()) * 9.
+        }).collect();
+        let start = *points.last().unwrap();
+        let end = points[0];
+        let control = center + vec2(-8., 0.);
+        for i in 1..=16 {
+            let t = i as f32 / 16.;
+            let a = 1. - t;
+            points.push(center + (start - center) * (a*a) + (control - center) * (2.*a*t) + (end - center) * (t*t));
+        }
+        painter.add(Shape::closed_line(points, stroke));
+    }
     resp.on_hover_text(label).on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
@@ -162,7 +182,8 @@ fn banner(ui: &mut Ui, p: &Palette, text: String) -> bool {
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
-                ui.label(RichText::new("●").color(p.accent).size(16.));
+                let (dot, _) = ui.allocate_exact_size(vec2(12., 16.), Sense::hover());
+                ui.painter().circle_filled(dot.center(), 4.5, p.accent);
                 ui.add(egui::Label::new(RichText::new(text).strong().color(p.text)).sense(Sense::click())).on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
             }).inner
         })
@@ -252,7 +273,7 @@ pub fn show(app: &mut MimirDesktop, ui: &mut Ui) {
                 ui.horizontal(|ui| {
                     let width = (ui.available_width() - 66.).max(60.);
                     ui.add(TextEdit::singleline(&mut app.state.chat_search).hint_text(hint).desired_width(width));
-                    let qr = ui.button("QR").on_hover_text("Add contact from QR");
+                    let qr = ui.button("Add QR").on_hover_text("Add contact from QR");
                     egui::Popup::menu(&qr).show(|ui| {
                         for (label, camera) in [("QR image…", false), ("Camera QR", true)] {
                             if camera && !cfg!(target_os = "linux") { continue; }
@@ -382,6 +403,19 @@ mod tests {
         h.run_steps(2);
         let add = h.get_by_label(crate::i18n::tr(crate::i18n::Lang::Ru, crate::i18n::Key::AddContact)).rect();
         assert!(add.left() >= h.get_by_label("Mimir").rect().right() + 6. + 32., "dots end {} past the add button {}", h.get_by_label("Mimir").rect().right() + 38., add.left());
+    }
+
+    #[test]
+    fn theme_button_switches_both_ways_without_missing_glyphs() {
+        let mut h = test_harness(Settings { intro_done: true, dark: Some(false), ..Default::default() });
+        h.run_steps(2);
+        h.get_by_label("Switch to dark theme").click();
+        h.run_steps(2);
+        assert_eq!(h.state().settings.dark, Some(true));
+        h.get_by_label("Switch to light theme").click();
+        h.run_steps(2);
+        assert_eq!(h.state().settings.dark, Some(false));
+        assert_eq!(Settings::load(&h.state().paths.settings_file).dark, Some(false));
     }
 
     #[test]

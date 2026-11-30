@@ -167,8 +167,7 @@ pub fn appearance(app: &mut MimirDesktop, ui: &mut egui::Ui) {
     ui.horizontal_wrapped(|ui| {
         for (value, label) in WALLPAPERS {
             let selected = wallpaper == value;
-            let text = if selected { format!("✓ {label}") } else { label.to_string() };
-            if ui.add(Button::new(text).fill(if selected { p.accent.gamma_multiply(0.18) } else { p.field }).stroke(Stroke::new(1., if selected { p.accent } else { p.divider }))).clicked() {
+            if ui.add(Button::new(label).fill(if selected { p.accent.gamma_multiply(0.18) } else { p.field }).stroke(Stroke::new(if selected { 2. } else { 1. }, if selected { p.accent } else { p.divider }))).clicked() {
                 wallpaper = value.to_string();
             }
         }

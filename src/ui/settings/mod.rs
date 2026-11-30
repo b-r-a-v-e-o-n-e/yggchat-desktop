@@ -517,9 +517,9 @@ mod tests {
         go(&mut h, "Приоритет клиента");
         h.state_mut().state.settings_ui.priority.clear();
         h.run();
-        h.get_by_role(Role::TextInput).focus();
+        h.get_by_role_and_label(Role::TextInput, "Приоритет клиента").focus();
         h.run();
-        h.get_by_role(Role::TextInput).type_text("500");
+        h.get_by_role_and_label(Role::TextInput, "Приоритет клиента").type_text("500");
         h.run();
         let before = h.state().state.live_applied;
         h.get_by_label("Сохранить").click();
@@ -579,6 +579,16 @@ mod tests {
         h.run();
         h.run();
         assert!(h.ctx.global_style().visuals.dark_mode);
+    }
+
+    #[test]
+    fn wallpaper_choice_is_saved() {
+        let mut h = opened();
+        go(&mut h, "Внешний вид");
+        h.get_by_label("Fine grid").click();
+        h.run_steps(2);
+        assert_eq!(h.state().settings.wallpaper, "grid");
+        assert_eq!(saved(&h).wallpaper, "grid");
     }
 
     #[test]

@@ -1,9 +1,9 @@
 //! Local, theme-matched chat wallpaper. Never affects message layout or hit testing.
-use eframe::egui::{self, pos2, vec2, Color32, ColorImage, Id, Rect, TextureHandle, TextureOptions, Ui};
+use eframe::egui::{pos2, vec2, Color32, ColorImage, Id, Rect, TextureHandle, TextureOptions, Ui};
 
 pub fn paint(ui: &Ui) {
     let dark = ui.visuals().dark_mode;
-    let id = Id::new(("custom_chat_wallpaper", dark));
+    let id = Id::unique(if dark { "custom_chat_wallpaper_dark" } else { "custom_chat_wallpaper_light" });
     let cached = ui.ctx().data_mut(|data| data.get_temp::<TextureHandle>(id));
     let texture = match cached {
         Some(texture) => texture,
