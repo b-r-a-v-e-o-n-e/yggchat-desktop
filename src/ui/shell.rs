@@ -7,7 +7,7 @@ use crate::{
     ui::{add_contact, chat_list, info_panel, invites, join_group, mediators, new_group, profile, requests, settings, chat_view, theme::{palette, Palette}, welcome},
 };
 use eframe::egui::{
-    self, containers::panel::PanelState, vec2, Align, CentralPanel, Color32, Frame, Layout, Panel, Response, RichText, Sense, Shape, Stroke,
+    self, containers::panel::PanelState, vec2, Align, Align2, CentralPanel, Color32, FontId, Frame, Layout, Panel, Response, RichText, Sense, Shape, Stroke,
     Ui, Role, WidgetInfo,
 };
 
@@ -33,7 +33,7 @@ fn icon_button(ui: &mut Ui, icon: Icon, label: &str) -> Response {
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
     let g = ui.painter();
     if resp.hovered() {
-        g.rect_filled(rect, 3., Color32::from_white_alpha(24));
+        g.rect_filled(rect, 10., Color32::from_white_alpha(24));
     }
     let o = rect.center() - vec2(12., 12.);
     let s = Stroke::new(1.8, Color32::WHITE);
@@ -70,6 +70,22 @@ fn icon_button(ui: &mut Ui, icon: Icon, label: &str) -> Response {
     resp.on_hover_text(label)
 }
 
+fn theme_button(ui: &mut Ui, dark: bool, label: &str) -> Response {
+    let (rect, resp) = ui.allocate_exact_size(vec2(30., 30.), Sense::click());
+    resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
+    if resp.hovered() {
+        ui.painter().rect_filled(rect, 10., Color32::from_white_alpha(24));
+    }
+    ui.painter().text(
+        rect.center(),
+        Align2::CENTER_CENTER,
+        if dark { "☀" } else { "☾" },
+        FontId::proportional(18.),
+        Color32::WHITE,
+    );
+    resp.on_hover_text(label).on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
 fn toolbar(app: &mut MimirDesktop, ui: &mut Ui, p: &Palette) {
     let lang = app.lang;
     Frame::NONE.fill(p.toolbar).inner_margin(egui::Margin::symmetric(8, 0)).show(ui, |ui| {
@@ -91,7 +107,7 @@ fn toolbar(app: &mut MimirDesktop, ui: &mut Ui, p: &Palette) {
                 app.state.show_profile = true;
             }
             // Android's toolbar title starts at contentInsetStartWithNavigation (72dp) from the edge; the frame adds 8.
-            ui.add_space((ui.max_rect().left() + 64. - ui.cursor().left() - ui.spacing().item_spacing.x).max(0.));
+            ui.add_space((ui.max_rect().left() + 36. - ui.cursor().left() - ui.spacing().item_spacing.x).max(0.));
             ui.label(RichText::new("Mimir").size(16.).color(Color32::WHITE));
             let n = &app.state.net;
             ui.add_space(6.);
@@ -113,6 +129,12 @@ fn toolbar(app: &mut MimirDesktop, ui: &mut Ui, p: &Palette) {
                         mediators::open(app);
                     }
                 });
+                let toggle_label = if ui.visuals().dark_mode { "Switch to light theme" } else { "Switch to dark theme" };
+                if theme_button(ui, ui.visuals().dark_mode, toggle_label).clicked() {
+                    app.settings.dark = Some(!ui.visuals().dark_mode);
+                    let _ = app.settings.save(&app.paths.settings_file);
+                    ui.ctx().set_theme(crate::app::theme_preference(app.settings.dark));
+                }
                 // Android's main menu has «Создать группу» and «Создать канал» side by side.
                 let new_chat = icon_button(ui, Icon::NewChat, tr(lang, Key::NewChat));
                 egui::Popup::menu(&new_chat).show(|ui| {
@@ -315,7 +337,7 @@ mod tests {
         h.run();
         let profile = h.get_by_label(crate::i18n::tr(crate::i18n::Lang::Ru, crate::i18n::Key::Profile)).rect();
         let title = h.get_by_label("Mimir").rect();
-        assert_eq!(title.left() - (profile.left() - 8.), 72., "toolbar title starts 72 from the toolbar's left edge");
+        assert_eq!(title.left() - (profile.left() - 8.), 44., "compact toolbar title starts 44 from the toolbar's left edge");
         // The narrowest list (260) still fits title, three 8px dots and the right-hand buttons.
         h.set_size(eframe::egui::vec2(700., 600.));
         h.run_steps(2);

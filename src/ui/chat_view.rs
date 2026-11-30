@@ -820,6 +820,7 @@ pub fn show(app: &mut MimirDesktop, ui: &mut Ui, p: &Palette) {
         posters: &mut app.state.posters, ffmpeg: app.state.ffmpeg.as_deref(), player: &app.player,
         font: app.settings.message_font,
     };
+    crate::ui::chat_background::paint(ui);
     show_timeline(ui, timeline, |t| t.load_older(&core), |ui, m| message_row(ui, m, &mut cx));
     if let Some(a) = message_menu::show(&ctx, menu, lang) {
         actions.push(a);
