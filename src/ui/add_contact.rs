@@ -138,11 +138,10 @@ mod tests {
     use crate::model::chat_key::ChatKey;
     use crate::{
         settings::Settings,
-        test_support::{start_app, test_harness},
+        test_support::{run_until, start_app, test_harness},
     };
     use egui_kittest::{kittest::Queryable as _, Harness};
     use crate::app::MimirDesktop;
-    use std::time::{Duration, Instant};
 
     const HEX: &str = "f9a4e8d77c34ce192aebc553d9815709c28d35c0a773160508de91a0dac43c22";
 
@@ -154,34 +153,41 @@ mod tests {
             h.state_mut().state.core_started = true;
         }
         h.state_mut().state.show_add_contact = true;
-        h.run();
+        h.run_steps(4);
         h
     }
 
     fn fill(h: &mut Harness<'static, MimirDesktop>, name: &str, key: &str, msg: &str) {
         let d = &mut h.state_mut().state.add_dialog;
         (d.name, d.key, d.message) = (name.into(), key.into(), msg.into());
-        h.run();
+        h.run_steps(4);
     }
 
     #[test] fn adds_contact_and_sends_request() {
         let mut h = open_dialog(true);
         fill(&mut h, "Боб", &format!("mimir://mm/u/{HEX}/Alice"), "привет");
         h.get_by_label("Добавить контакт и послать запрос").click();
-        h.run();
+        // The click and the worker result may repaint several frames independently.
+        // Do not require the whole GUI to become idle in four frames.
+        h.run_steps(2);
         assert!(!h.state().state.show_add_contact);
         let pk = hex::decode(HEX).unwrap();
-        let end = Instant::now() + Duration::from_secs(5);
-        while !h.state().state.chats.iter().any(|c| c.name == "Боб") && Instant::now() < end {
-            std::thread::sleep(Duration::from_millis(20));
-            h.run();
-        }
+        run_until(&mut h, "new contact, outgoing request and opened chat", |h| {
+            let app = h.state();
+            let Some(contact) = app.core.get_contact_by_pubkey(pk.clone()) else { return false };
+            let key = ChatKey::Contact(contact.id);
+            app.core.get_outgoing_request_status(pk.clone()) == 1
+                && app.state.selected == Some(key)
+                && app.state.open_chat.as_ref().map(|c| c.key) == Some(key)
+                && app.state.chats.iter().any(|c| c.key == key
+                    && c.request == crate::model::chat_list::Request::Pending
+                    && c.preview == "Ожидание…")
+        });
         assert_eq!(h.state().core.get_outgoing_request_status(pk.clone()), 1);
         assert_eq!(h.state().core.get_contact_by_pubkey(pk).unwrap().name, "Боб");
         assert!(h.state().state.chats.iter().any(|c| c.name == "Боб" && c.key != ChatKey::SAVED));
         let id = h.state().core.get_contact_by_pubkey(hex::decode(HEX).unwrap()).unwrap().id;
         assert_eq!(h.state().state.selected, Some(ChatKey::Contact(id)), "the new chat opens");
-        h.run();
         assert_eq!(h.state().state.open_chat.as_ref().map(|c| c.key), Some(ChatKey::Contact(id)));
         assert!(h.state().state.chats.iter().any(|c| c.key == ChatKey::Contact(id) && c.request == crate::model::chat_list::Request::Pending && c.preview == "Ожидание…"));
     }
@@ -193,11 +199,10 @@ mod tests {
         h.step(); // the click submits the job; its result is drained no earlier than the next frame
         assert!(!h.state().state.show_add_contact);
         h.state_mut().state.selected = Some(ChatKey::SAVED); // the user moves on while the add is in flight
-        let end = Instant::now() + Duration::from_secs(5);
-        while !h.state().state.chats.iter().any(|c| c.name == "Боб") && Instant::now() < end {
-            std::thread::sleep(Duration::from_millis(20));
-            h.run();
-        }
+        run_until(&mut h, "new contact in chat list", |h| {
+            h.state().state.chats.iter().any(|c| c.name == "Боб")
+        });
+        h.run_steps(4);
         assert!(h.state().state.chats.iter().any(|c| c.name == "Боб"));
         assert_eq!(h.state().state.selected, Some(ChatKey::SAVED), "not taken over by the new chat");
     }
@@ -206,12 +211,12 @@ mod tests {
         let mut h = open_dialog(true);
         fill(&mut h, "Боб", "zz", "");
         h.get_by_label("Добавить контакт и послать запрос").click();
-        h.run();
+        h.run_steps(4);
         assert!(h.query_by_label("Неверный публичный ключ").is_some());
         let me = hex::encode(h.state().core.public_key());
         fill(&mut h, "Боб", &me, "");
         h.get_by_label("Добавить контакт и послать запрос").click();
-        h.run();
+        h.run_steps(4);
         assert!(h.query_by_label("Вы не можете добавить сами себя").is_some());
         assert!(h.state().state.show_add_contact);
     }
@@ -263,7 +268,7 @@ mod tests {
         let mut h = open_dialog(false);
         fill(&mut h, "Боб", HEX, "");
         h.get_by_label("Добавить контакт и послать запрос").click();
-        h.run();
+        h.run_steps(4);
         assert!(h.state().state.show_add_contact, "stays open");
         assert!(h.query_by_label("Сеть ещё не запущена, подождите").is_some());
         assert!(h.state().core.get_contact_by_pubkey(hex::decode(HEX).unwrap()).is_none());
