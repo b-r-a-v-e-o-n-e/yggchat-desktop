@@ -613,9 +613,14 @@ mod tests {
         crate::ui::settings::open(h.state_mut());
         h.state_mut().state.settings_ui.section = crate::ui::settings::Section::About;
         h.run();
+        h.get_by_label("Автоматическая проверка обновлений").scroll_to_me();
+        h.run();
         h.get_by_label("Автоматическая проверка обновлений").click();
         h.run();
+        assert!(!h.state().settings.check_updates, "checkbox toggled");
         assert!(!Settings::load(&h.state().paths.settings_file).check_updates, "saved at once");
+        h.get_by_label("Проверить обновления").scroll_to_me();
+        h.run();
         h.get_by_label("Проверить обновления").click();
         h.run_steps(2); // not run(): the check's spinner repaints, and under load run() exceeds max_steps
         wait(&mut h, |a| !a.state.update.checking);

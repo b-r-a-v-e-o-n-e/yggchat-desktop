@@ -149,19 +149,23 @@ pub fn appearance(app: &mut MimirDesktop, ui: &mut egui::Ui) {
     let (lang, p) = (app.lang, pal(ui));
     row_title(ui, &p, lang, Key::Theme, None);
     let mut dark = app.settings.dark;
-    ui.horizontal(|ui| {
+    // One finite-width interactive card per theme; nested vertical UIs in a
+    // horizontal row can consume the whole content width and push controls out.
+    let theme_width = ((ui.available_width() - 16.) / 3.).clamp(72., 120.);
+    ui.horizontal_wrapped(|ui| {
         for (v, k) in [(None, Key::ThemeSystem), (Some(false), Key::ThemeLight), (Some(true), Key::ThemeDark)] {
             let sample = palette(v.unwrap_or(ui.visuals().dark_mode));
-            ui.vertical(|ui| {
-                let (r, resp) = ui.allocate_exact_size(vec2(86., 66.), Sense::click());
-                resp.widget_info(|| WidgetInfo::selected(Role::Button, true, dark == v, format!("Theme preview: {}", tr(lang, k))));
-                ui.painter().rect_filled(r, 8, sample.canvas);
-                ui.painter().rect_filled(Rect::from_min_size(r.min + vec2(8., 10.), vec2(43., 15.)), 5, sample.bubble_in);
-                ui.painter().rect_filled(Rect::from_min_size(r.min + vec2(32., 32.), vec2(46., 15.)), 5, sample.bubble_out);
-                ui.painter().rect_stroke(r, 8, Stroke::new(if dark == v { 2. } else { 1. }, if dark == v { p.accent } else { p.divider }), egui::StrokeKind::Inside);
-                if resp.clicked() { dark = v; }
-                ui.radio_value(&mut dark, v, tr(lang, k));
-            });
+            let label = tr(lang, k);
+            let selected = dark == v;
+            let (card, resp) = ui.allocate_exact_size(vec2(theme_width, 82.), Sense::click());
+            resp.widget_info(|| WidgetInfo::selected(Role::Button, true, selected, label));
+            let r = Rect::from_min_size(card.min, vec2(theme_width, 56.));
+            ui.painter().rect_filled(r, 8, sample.canvas);
+            ui.painter().rect_filled(Rect::from_min_size(r.min + vec2(8., 10.), vec2(theme_width * 0.48, 14.)), 5, sample.bubble_in);
+            ui.painter().rect_filled(Rect::from_min_size(r.min + vec2(theme_width * 0.42, 32.), vec2(theme_width * 0.48, 14.)), 5, sample.bubble_out);
+            ui.painter().rect_stroke(r, 8, Stroke::new(if selected { 2. } else { 1. }, if selected { p.accent } else { p.divider }), egui::StrokeKind::Inside);
+            ui.painter().with_clip_rect(card.intersect(ui.clip_rect())).text(card.center() + vec2(0., card.height() / 2. - 12.), egui::Align2::CENTER_CENTER, label, FontId::proportional(12.), if selected { p.accent } else { p.text });
+            if resp.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(label).clicked() { dark = v; }
         }
     });
     ui.separator();
@@ -200,17 +204,17 @@ pub fn appearance(app: &mut MimirDesktop, ui: &mut egui::Ui) {
                 _ => label,
             };
             let selected = wallpaper == value;
-            ui.vertical(|ui| {
+            {
                 let label_width = ui.painter().layout_no_wrap(label.to_owned(), FontId::proportional(12.), p.text).size().x;
-                let card_width = label_width.max(86.) + 8.;
+                let card_width = (label_width.max(86.) + 8.).min(150.);
                 let (card, resp) = ui.allocate_exact_size(vec2(card_width, 78.), Sense::click());
                 resp.widget_info(|| WidgetInfo::selected(Role::Button, true, selected, label));
                 let r = Rect::from_min_size(card.min, vec2(card_width, 56.));
                 crate::ui::chat_view::paint_wallpaper(ui, r, &p, value);
                 ui.painter().rect_stroke(r, 5, Stroke::new(if selected { 2. } else { 1. }, if selected { p.accent } else { p.divider }), egui::StrokeKind::Inside);
-                ui.painter().text(card.center() + vec2(0., card.height() / 2. - 11.), egui::Align2::CENTER_CENTER, label, FontId::proportional(12.), if selected { p.accent } else { p.text_dim });
-                if resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() { wallpaper = value.to_string(); }
-            });
+                ui.painter().with_clip_rect(card.intersect(ui.clip_rect())).text(card.center() + vec2(0., card.height() / 2. - 11.), egui::Align2::CENTER_CENTER, label, FontId::proportional(12.), if selected { p.accent } else { p.text_dim });
+                if resp.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(label).clicked() { wallpaper = value.to_string(); }
+            }
         }
     });
     if dark != app.settings.dark {
@@ -265,7 +269,10 @@ pub fn about(app: &mut MimirDesktop, ui: &mut egui::Ui) {
         ui.hyperlink_to("b-r-a-v-e-o-n-e", SITE);
         ui.label(RichText::new("Based on the open-source Mimir project").size(12.).color(p.text_dim));
     });
-    ui.add_space(16.);
+    ui.add_space(12.);
+    updates(app, ui, &p);
+    ui.separator();
+    ui.add_space(8.);
     ui.label(RichText::new(tr(lang, Key::Links)).size(14.).family(FontFamily::Name("bold".into())).color(p.text));
     ui.horizontal_wrapped(|ui| {
         for (label, url) in [("GitHub profile", SITE), ("Android repo", ANDROID_REPO), ("Desktop repo", DESKTOP_REPO), ("Releases", RELEASES)] {
@@ -284,16 +291,13 @@ pub fn about(app: &mut MimirDesktop, ui: &mut egui::Ui) {
         }
     }
     if !configured { ui.label(RichText::new(tr(lang, Key::DonateUnavailable)).color(p.text_dim)); }
-    ui.add_space(16.);
-    updates(app, ui, &p);
 }
 
 /// Android's «Автоматическая проверка обновлений» switch and «Проверить обновления» row; the check's result under it,
 /// with «Обновить» when a newer version can be installed from here.
 fn updates(app: &mut MimirDesktop, ui: &mut egui::Ui, p: &Palette) {
     let lang = app.lang;
-    let auto_updates = ui.checkbox(&mut app.settings.check_updates, tr(lang, Key::AutoUpdates));
-    if auto_updates.changed() || auto_updates.clicked() {
+    if ui.checkbox(&mut app.settings.check_updates, tr(lang, Key::AutoUpdates)).changed() {
         save(app);
     }
     ui.label(RichText::new(tr(lang, Key::AutoUpdatesDesc)).size(12.).color(p.text_dim));

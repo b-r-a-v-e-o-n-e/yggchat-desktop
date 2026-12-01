@@ -381,9 +381,11 @@ pub fn show(app: &mut MimirDesktop, ctx: &egui::Context) {
             ui.painter().vline(line.center().x, line.y_range(), ui.visuals().widgets.noninteractive.bg_stroke);
             ui.allocate_ui_with_layout(vec2(ui.available_width(), h), Layout::top_down(Align::Min), |ui| {
                 ui.set_min_height(h);
-                ScrollArea::vertical().min_scrolled_height(h).max_height(h).auto_shrink([false, false]).show(ui, |ui| {
+                // Keep independent scroll offsets: changing from a long category must
+                // not open Appearance/About already scrolled past their first controls.
+                let s = app.state.settings_ui.section;
+                ScrollArea::vertical().id_salt(("settings-section", s as u8)).min_scrolled_height(h).max_height(h).auto_shrink([false, false]).show(ui, |ui| {
                     ui.spacing_mut().item_spacing = vec2(8., 6.);
-                    let s = app.state.settings_ui.section;
                     ui.label(RichText::new(tr(lang, s.title())).size(16.).family(egui::FontFamily::Name("bold".into())).color(p.text));
                     if let Some(d) = s.desc() {
                         ui.label(RichText::new(tr(lang, d)).size(12.).color(p.text_dim));
@@ -569,12 +571,16 @@ mod tests {
     fn theme_switch_applies() {
         let mut h = opened();
         go(&mut h, "Внешний вид");
+        h.get_by_label("Светлая").scroll_to_me();
+        h.run();
         h.get_by_label("Светлая").click();
         h.run();
         h.run();
         assert_eq!(h.state().settings.dark, Some(false));
         assert_eq!(saved(&h).dark, Some(false));
         assert!(!h.ctx.global_style().visuals.dark_mode);
+        h.get_by_label("Тёмная").scroll_to_me();
+        h.run();
         h.get_by_label("Тёмная").click();
         h.run();
         h.run();
@@ -585,6 +591,8 @@ mod tests {
     fn wallpaper_choice_is_saved() {
         let mut h = opened();
         go(&mut h, "Внешний вид");
+        h.get_by_label("Fine grid").scroll_to_me();
+        h.run();
         h.get_by_label("Fine grid").click();
         h.run_steps(2);
         assert_eq!(h.state().settings.wallpaper, "grid");
@@ -629,6 +637,8 @@ mod tests {
     fn language_switch_applies() {
         let mut h = opened();
         go(&mut h, "Внешний вид");
+        h.get_by_label("English").scroll_to_me();
+        h.run();
         h.get_by_label("English").click();
         h.run();
         assert_eq!(h.state().settings.lang, Some(crate::i18n::Lang::En));
