@@ -658,6 +658,24 @@ impl MimirDesktop {
         }
     }
 
+    /// The peer can write its profile after ContactConnected, without another event.
+    /// Update existing rows without reloading messages, drafts, or the user's selection.
+    fn refresh_contact_profiles(&mut self) {
+        let profiles: std::collections::HashMap<_, _> = self.core.get_contacts().into_iter().map(|c| (c.id, c)).collect();
+        for row in &mut self.state.chats {
+            let ChatKey::Contact(id) = row.key else { continue };
+            if id == crate::model::chat_list::SAVED_ID { continue; }
+            let Some(c) = profiles.get(&id) else { continue };
+            row.name = crate::model::chat_list::display_name(&c.name, &c.pubkey);
+            if row.avatar != c.avatar {
+                if let Some(path) = crate::media::avatar::resolve(&self.paths.core_dir, &c.avatar) {
+                    self.state.thumbs.invalidate(&path);
+                }
+                row.avatar.clone_from(&c.avatar);
+            }
+        }
+    }
+
     pub fn show(&mut self, ui: &mut egui::Ui) {
         shell::show(self, ui);
     }
@@ -692,6 +710,13 @@ pub fn theme_preference(dark: Option<bool>) -> egui::ThemePreference {
 impl eframe::App for MimirDesktop {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.drain_events(ctx);
+        if self.state.core_started && !self.state.hidden {
+            if self.state.last_profile_poll.is_none_or(|t| t.elapsed() >= Duration::from_secs(3)) {
+                self.refresh_contact_profiles();
+                self.state.last_profile_poll = Some(Instant::now());
+            }
+            ctx.request_repaint_after(Duration::from_secs(3));
+        }
         let tray_up = self.state.tray.load(std::sync::atomic::Ordering::Relaxed);
         if crate::platform::tray::on_close_request(ctx, tray_up, self.state.quitting) {
             self.state.hidden = true;
@@ -797,6 +822,19 @@ mod tests {
 
     fn preview(h: &Harness<'static, MimirDesktop>, c: i64) -> String {
         h.state().state.chats.iter().find(|r| r.key == ChatKey::Contact(c)).unwrap().preview.clone()
+    }
+
+    #[test]
+    fn late_contact_avatar_updates_existing_row() {
+        let mut h = crate::test_support::test_harness(crate::settings::Settings { intro_done: true, ..Default::default() });
+        let core = h.state().core.clone();
+        let id = core.add_contact(vec![7; 32], "Peer".into()).unwrap();
+        let lang = h.state().lang;
+        h.state_mut().state.chats = crate::model::chat_list::build_chat_list(&core, lang);
+        assert!(h.state().state.chats.iter().find(|r| r.key == ChatKey::Contact(id)).unwrap().avatar.is_empty());
+        core.update_contact_avatar(id, crate::test_support::png_bytes(32, 32, [15, 70, 120])).unwrap();
+        h.state_mut().refresh_contact_profiles();
+        assert!(!h.state().state.chats.iter().find(|r| r.key == ChatKey::Contact(id)).unwrap().avatar.is_empty());
     }
 
     #[test]

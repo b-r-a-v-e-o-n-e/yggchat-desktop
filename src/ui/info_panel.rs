@@ -186,7 +186,7 @@ pub fn contents(app: &mut MimirDesktop, ui: &mut Ui, p: &Palette) {
     let close_clicked = panel_frame(ui, p, lang, |ui| {
         ui.vertical_centered(|ui| {
             // 128 px, corner 8, in contact info.
-            avatar::show(ui, thumbs, path.as_deref(), avatar_color(&pubkey), 96., 48.);
+            avatar::show(ui, thumbs, path.as_deref(), avatar_color(&pubkey), 128., 64.);
             ui.label(RichText::new(&name).font(FontId::new(16., FontFamily::Name("bold".into()))).color(p.text));
             ui.label(RichText::new(if online { tr(lang, Key::Online) } else { "Offline" }).color(if online { p.accent } else { p.text_dim }).size(12.));
         });
@@ -461,7 +461,7 @@ mod tests {
         assert!(h.get_by_label("Публичный ключ").rect().top() > more.bottom(), "the overlay starts below the header");
         h.get_by_label("⋮").click();
         h.run();
-        assert!(h.query_by_label("Переименовать").is_some(), "⋮ is not covered");
+        assert!(h.get_all_by_label("Переименовать").count() >= 2, "the header menu opens without covering the panel action");
         h.key_press(eframe::egui::Key::Escape);
         h.run();
         assert!(h.state().state.info_open, "the menu closing leaves the panel");
@@ -518,9 +518,13 @@ mod tests {
         h.run();
         assert!(h.state().core.get_contact(c).unwrap().muted);
         assert!(h.query_by_label("Включить звук").is_some());
+        h.get_by_label("Заблокировать").scroll_to_me();
+        h.run();
         h.get_by_label("Заблокировать").click();
         h.run();
         assert!(h.state().core.is_contact_blocked(vec![7; 32]));
+        h.get_by_label("Разблокировать").scroll_to_me();
+        h.run();
         h.get_by_label("Разблокировать").click();
         h.run();
         assert!(!h.state().core.is_contact_blocked(vec![7; 32]));

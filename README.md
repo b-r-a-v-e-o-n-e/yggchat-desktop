@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/JB-SelfCompany/mimir-desktop/actions/workflows/ci.yml"><img src="https://github.com/JB-SelfCompany/mimir-desktop/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/JB-SelfCompany/mimir-desktop/releases"><img src="https://img.shields.io/github/v/release/JB-SelfCompany/mimir-desktop?include_prereleases&label=release&color=49C29C" alt="Release"></a>
+  <a href="https://github.com/b-r-a-v-e-o-n-e/yggchat-desktop/actions/workflows/ci.yml"><img src="https://github.com/b-r-a-v-e-o-n-e/yggchat-desktop/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/b-r-a-v-e-o-n-e/yggchat-desktop/releases"><img src="https://img.shields.io/github/v/release/b-r-a-v-e-o-n-e/yggchat-desktop?include_prereleases&label=release&color=49C29C" alt="Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MPL--2.0-49C29C" alt="MPL-2.0"></a>
 </p>
 
@@ -55,7 +55,7 @@ The window follows the Android app closely, so nothing has to be relearned. It i
 
 ## Download
 
-Get the latest build from the [releases page](https://github.com/JB-SelfCompany/mimir-desktop/releases):
+Get the latest build from the [releases page](https://github.com/b-r-a-v-e-o-n-e/yggchat-desktop/releases):
 
 | File | For |
 | --- | --- |
@@ -79,7 +79,7 @@ Once a day Mimir looks for a new release and shows a banner above the chat list;
 The core library comes in as git submodules pinned to the revisions this release is built against:
 
 ```sh
-git clone --recursive https://github.com/JB-SelfCompany/mimir-desktop
+git clone --recursive https://github.com/b-r-a-v-e-o-n-e/yggchat-desktop
 cd mimir-desktop
 cargo build --release
 ```

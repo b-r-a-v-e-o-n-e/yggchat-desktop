@@ -93,14 +93,41 @@ pub fn danger_button(p: &Palette, text: &str) -> Button<'static> {
 
 /// Full-width menu row with a real SVG icon and accessible label.
 pub fn menu_row(ui: &mut egui::Ui, p: &Palette, icon: egui::ImageSource<'static>, text: &str, danger: bool) -> bool {
-    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width().max(190.), 38.), Sense::click());
-    resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, text));
+    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width().max(1.), 38.), Sense::click());
+    resp.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), text));
     if resp.hovered() { ui.painter().rect_filled(rect, 7, p.field); }
     let c = if danger { p.danger } else { p.text };
     egui::Image::new(icon).tint(c).paint_at(ui, egui::Rect::from_center_size(rect.left_center() + vec2(20., 0.), vec2(21., 21.)));
     ui.painter().text(rect.left_center() + vec2(43., 0.), egui::Align2::LEFT_CENTER, text, egui::FontId::proportional(14.), c);
     let clicked = resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked();
     clicked
+}
+
+fn extra_locale_fonts() -> Vec<(String, std::path::PathBuf, u32)> {
+    let mut fonts = Vec::new();
+    #[cfg(target_os = "linux")]
+    for language in ["zh-cn", "ar", "vi"] {
+        // fc-match is local, receives only constant arguments, and emits the font face index.
+        let Ok(out) = std::process::Command::new("fc-match").args(["-f", "%{file}\n%{index}\n", &format!("sans:lang={language}")]).output() else { continue };
+        if !out.status.success() { continue; }
+        let output = String::from_utf8_lossy(&out.stdout);
+        let mut lines = output.lines();
+        let Some(file) = lines.next() else { continue };
+        let index = lines.next().and_then(|v| v.parse::<u32>().ok()).unwrap_or(0);
+        let path = std::path::PathBuf::from(file);
+        if path.is_file() && !fonts.iter().any(|(_, p, i)| p == &path && *i == index) {
+            fonts.push((format!("locale-{language}"), path, index));
+        }
+    }
+    #[cfg(target_os = "windows")]
+    if let Some(windows) = std::env::var_os("WINDIR") {
+        let root = std::path::PathBuf::from(windows).join("Fonts");
+        for (name, file) in [("locale-zh", "msyh.ttc"), ("locale-ar", "arial.ttf"), ("locale-vi", "segoeui.ttf")] {
+            let path = root.join(file);
+            if path.is_file() { fonts.push((name.into(), path, 0)); }
+        }
+    }
+    fonts
 }
 
 pub fn install(ctx: &Context) {
@@ -118,6 +145,21 @@ pub fn install(ctx: &Context) {
     fam.insert(FontFamily::Proportional, vec!["noto-sans".into(), "noto-emoji".into()]);
     fam.insert(FontFamily::Monospace, vec!["noto-mono".into(), "noto-emoji".into()]);
     fam.insert(FontFamily::Name("bold".into()), vec!["noto-sans-bold".into(), "noto-emoji".into()]);
+    // System fonts supply CJK and Arabic glyphs where bundled Noto Sans lacks them.
+    // Never download fonts or embed system font files in release artifacts.
+    static LOCALE_FONTS: std::sync::OnceLock<Vec<(String, Arc<FontData>)>> = std::sync::OnceLock::new();
+    let fallback = LOCALE_FONTS.get_or_init(|| {
+        extra_locale_fonts().into_iter().filter_map(|(name, path, index)| {
+            if std::fs::metadata(&path).ok()?.len() > 64 * 1024 * 1024 { return None; }
+            let mut font = FontData::from_owned(std::fs::read(path).ok()?);
+            font.index = index;
+            Some((name, Arc::new(font)))
+        }).collect()
+    });
+    for (name, font) in fallback {
+        fonts.font_data.insert(name.clone(), font.clone());
+        for family in fonts.families.values_mut() { family.push(name.clone()); }
+    }
     ctx.set_fonts(fonts);
     // The SVG icons in assets/icons.
     egui_extras::install_image_loaders(ctx);

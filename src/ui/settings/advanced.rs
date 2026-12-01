@@ -1,5 +1,5 @@
 //! The Advanced section: peers, mediators, the two maintenance jobs, file server and call mediator keys,
-//! «Собрать логи» and «Закрыть Мимир». The jobs run on the worker; progress and result show under their row.
+//! «Собрать логи» and «Закрыть YggChat». The jobs run on the worker; progress and result show under their row.
 use super::{commit, row_title, save, Confirm, Job};
 use crate::{
     app::MimirDesktop,
@@ -531,13 +531,13 @@ mod tests {
     #[test]
     fn exit_asks_then_closes() {
         let mut h = opened();
-        click(&mut h, "Закрыть Мимир");
+        click(&mut h, "Закрыть YggChat");
         assert!(h.query_by_label("Закрыть YggChat?").is_some());
         assert!(!closed(&h));
         h.get_by_label("Отмена").click();
         h.run();
         assert!(h.query_by_label("Закрыть YggChat?").is_none() && !closed(&h), "cancel keeps the app");
-        click(&mut h, "Закрыть Мимир");
+        click(&mut h, "Закрыть YggChat");
         h.get_by_label("OK").click();
         h.step();
         assert!(closed(&h), "OK closes the window");

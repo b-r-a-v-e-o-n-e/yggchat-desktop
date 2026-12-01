@@ -6,7 +6,7 @@ use crate::{
     model::chat_list::build_chat_list,
     settings::FONT_SIZES,
     platform::update,
-    ui::{bubble, theme::{field_label, palette, primary_button, Palette}, welcome},
+    ui::{bubble, theme::{field_label, palette, primary_button, Palette}},
 };
 use eframe::egui::{self, vec2, Button, ComboBox, CornerRadius, FontFamily, FontId, Frame, OpenUrl, Rect, RichText, Role, Sense, Shape, Slider, Stroke, TextEdit, WidgetInfo};
 
@@ -24,12 +24,12 @@ const IMAGE_SIZES: [Key; 4] = [Key::ImageSizeNoResize, Key::ImageSize4k, Key::Im
 const VOICE: [(u32, Key); 3] = [(32000, Key::VoiceQuality32), (64000, Key::VoiceQuality64), (128000, Key::VoiceQuality128)];
 
 const FONT_NAMES: [Key; 5] = [Key::FontVerySmall, Key::FontSmall, Key::FontMedium, Key::FontLarge, Key::FontVeryLarge];
-const WALLPAPERS: [(&str, &str); 6] = [("classic", "Classic"), ("doodles", "Doodles"), ("dots", "Soft dots"), ("grid", "Fine grid"), ("aurora", "Aurora"), ("waves", "Waves")];
+const WALLPAPERS: [(&str, &str); 18] = [("classic", "Classic"), ("doodles", "Doodles"), ("dots", "Soft dots"), ("grid", "Fine grid"), ("aurora", "Aurora"), ("waves", "Waves"), ("circuit", "Circuit"), ("orbit", "Orbit"), ("botanical", "Botanical"), ("contours", "Contours"), ("freeform", "Freeform"), ("bold", "Playful"), ("squiggles", "Squiggles"), ("winter", "Winter"), ("social", "Social"), ("floral", "Floral"), ("rhythm", "Rhythm"), ("cosmic", "Cosmic")];
 
 const SITE: &str = "https://github.com/b-r-a-v-e-o-n-e";
-const ANDROID_REPO: &str = "https://github.com/b-r-a-v-e-o-n-e/MimirForAndroid";
-const DESKTOP_REPO: &str = "https://github.com/b-r-a-v-e-o-n-e/mimir-desktop";
-const RELEASES: &str = "https://github.com/b-r-a-v-e-o-n-e/mimir-desktop/releases";
+const ANDROID_REPO: &str = "https://github.com/b-r-a-v-e-o-n-e/yggchat-android";
+const DESKTOP_REPO: &str = "https://github.com/b-r-a-v-e-o-n-e/yggchat-desktop";
+const RELEASES: &str = "https://github.com/b-r-a-v-e-o-n-e/yggchat-desktop/releases";
 
 fn pal(ui: &egui::Ui) -> crate::ui::theme::Palette {
     palette(ui.visuals().dark_mode)
@@ -167,26 +167,47 @@ pub fn appearance(app: &mut MimirDesktop, ui: &mut egui::Ui) {
     ui.separator();
     row_title(ui, &p, lang, Key::Language, None);
     let mut choice = app.settings.lang;
-    ui.horizontal(|ui| {
-        // Each language under its own name, whatever the UI language.
-        for (v, name) in [(None, tr(lang, Key::LanguageSystem)), (Some(Lang::Ru), "Русский"), (Some(Lang::En), "English")] {
-            ui.radio_value(&mut choice, v, name);
+    ui.horizontal_wrapped(|ui| {
+        // Preserve the previous quick choices; additional languages are in a compact menu.
+        ui.radio_value(&mut choice, None, tr(lang, Key::LanguageSystem));
+        ui.radio_value(&mut choice, Some(Lang::Ru), "Русский");
+        ui.radio_value(&mut choice, Some(Lang::En), "English");
+    });
+    let language_label = Lang::ALL.iter().skip(2).find(|(language, _)| Some(*language) == choice)
+        .map(|(_, label)| *label).unwrap_or_else(|| tr(lang, Key::LanguageDesc));
+    ComboBox::from_id_salt("yggchat-other-language").selected_text(language_label).width(240.).show_ui(ui, |ui| {
+        for (language, name) in Lang::ALL.into_iter().skip(2) {
+            ui.selectable_value(&mut choice, Some(language), name);
         }
     });
     ui.separator();
-    ui.label(RichText::new("Chat wallpaper").size(15.).color(p.accent));
-    ui.label(RichText::new("Choose a wallpaper for the conversation area.").size(12.).color(p.text_dim));
+    ui.label(RichText::new(tr(lang, Key::Wallpaper)).size(15.).color(p.accent));
+    ui.label(RichText::new(tr(lang, Key::WallpaperDesc)).size(12.).color(p.text_dim));
     let mut wallpaper = app.settings.wallpaper.clone();
     ui.horizontal_wrapped(|ui| {
         for (value, label) in WALLPAPERS {
+            let label = match value {
+                "freeform" => tr(lang, Key::WallpaperFreeform),
+                "bold" => tr(lang, Key::WallpaperBold),
+                "squiggles" => tr(lang, Key::WallpaperSquiggles),
+                "winter" => tr(lang, Key::WallpaperWinter),
+                "social" => tr(lang, Key::WallpaperSocial),
+                "floral" => tr(lang, Key::WallpaperFloral),
+                "rhythm" => tr(lang, Key::WallpaperRhythm),
+                "cosmic" => tr(lang, Key::WallpaperCosmic),
+                _ => label,
+            };
             let selected = wallpaper == value;
             ui.vertical(|ui| {
-                let (r, resp) = ui.allocate_exact_size(vec2(86., 56.), Sense::click());
+                let label_width = ui.painter().layout_no_wrap(label.to_owned(), FontId::proportional(12.), p.text).size().x;
+                let card_width = label_width.max(86.) + 8.;
+                let (card, resp) = ui.allocate_exact_size(vec2(card_width, 78.), Sense::click());
                 resp.widget_info(|| WidgetInfo::selected(Role::Button, true, selected, label));
+                let r = Rect::from_min_size(card.min, vec2(card_width, 56.));
                 crate::ui::chat_view::paint_wallpaper(ui, r, &p, value);
                 ui.painter().rect_stroke(r, 5, Stroke::new(if selected { 2. } else { 1. }, if selected { p.accent } else { p.divider }), egui::StrokeKind::Inside);
-                if resp.clicked() { wallpaper = value.to_string(); }
-                ui.label(RichText::new(label).size(12.).color(if selected { p.accent } else { p.text_dim }));
+                ui.painter().text(card.center() + vec2(0., card.height() / 2. - 11.), egui::Align2::CENTER_CENTER, label, FontId::proportional(12.), if selected { p.accent } else { p.text_dim });
+                if resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() { wallpaper = value.to_string(); }
             });
         }
     });
@@ -209,15 +230,37 @@ pub fn appearance(app: &mut MimirDesktop, ui: &mut egui::Ui) {
     }
 }
 
+// Set verified HTTPS donation destinations here. Empty strings hide unconfigured buttons.
+const DONATE_LINKS: [(&str, &str); 3] = [("PayPal", ""), ("Ko-fi", ""), ("GitHub Sponsors", "")];
+
+fn about_image(ui: &mut egui::Ui, name: &'static str, bytes: &[u8], size: f32, radius: u8) {
+    let id = egui::Id::new(("ygg-about", name));
+    let cached = ui.ctx().data_mut(|d| d.get_temp::<egui::TextureHandle>(id));
+    let texture = if let Some(t) = cached { t } else {
+        let Ok(img) = image::load_from_memory(bytes) else { return };
+        let img = img.to_rgba8();
+        let pixels = egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], img.as_raw());
+        let texture = ui.ctx().load_texture(name, pixels, egui::TextureOptions::LINEAR);
+        ui.ctx().data_mut(|d| d.insert_temp(id, texture.clone()));
+        texture
+    };
+    ui.add(egui::Image::new((texture.id(), vec2(size, size))).corner_radius(radius));
+}
+
 pub fn about(app: &mut MimirDesktop, ui: &mut egui::Ui) {
     let (lang, p) = (app.lang, pal(ui));
     ui.vertical_centered(|ui| {
-        welcome::rune(ui, &p);
+        about_image(ui, "app", include_bytes!("../../../assets/icons/app.png"), 88., 16);
         ui.add_space(8.);
         ui.label(RichText::new("YggChat Desktop").size(18.).family(FontFamily::Name("bold".into())).color(p.text));
         // ponytail: the core (mimir crate) exposes no version, so only ours is shown.
         ui.label(RichText::new(trf(lang, Key::AboutVersion, &[env!("CARGO_PKG_VERSION")])).size(14.).color(p.text));
-        ui.label(RichText::new("Community builds by b-r-a-v-e-o-n-e").size(12.).color(p.text_dim));
+        ui.label(RichText::new("UI edition 0.9.0").size(12.).color(p.accent));
+        ui.add_space(12.);
+        ui.label(RichText::new(tr(lang, Key::Author)).color(p.text_dim));
+        about_image(ui, "author", include_bytes!("../../../assets/icons/author.png"), 84., 42);
+        ui.label(RichText::new("Kristo^Di^Giorgio").size(17.).strong());
+        ui.hyperlink_to("b-r-a-v-e-o-n-e", SITE);
         ui.label(RichText::new("Based on the open-source Mimir project").size(12.).color(p.text_dim));
     });
     ui.add_space(16.);
@@ -229,6 +272,16 @@ pub fn about(app: &mut MimirDesktop, ui: &mut egui::Ui) {
             }
         }
     });
+    ui.add_space(16.);
+    ui.label(RichText::new(tr(lang, Key::Donate)).strong().color(p.text));
+    let mut configured = false;
+    for (label, url) in DONATE_LINKS {
+        if url.starts_with("https://") && url.len() > 8 {
+            configured = true;
+            if ui.button(label).clicked() { ui.ctx().open_url(OpenUrl::new_tab(url)); }
+        }
+    }
+    if !configured { ui.label(RichText::new(tr(lang, Key::DonateUnavailable)).color(p.text_dim)); }
     ui.add_space(16.);
     updates(app, ui, &p);
 }

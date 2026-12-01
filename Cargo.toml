@@ -1,10 +1,10 @@
 [package]
 name = "mimir-desktop"
-version = "1.0.1"
+version = "1.0.3"
 edition = "2024"
 description = "Desktop client for the Mimir P2P messenger (Yggdrasil)"
 license = "MPL-2.0"
-repository = "https://github.com/b-r-a-v-e-o-n-e/mimir-desktop"
+repository = "https://github.com/b-r-a-v-e-o-n-e/yggchat-desktop"
 
 [dependencies]
 eframe = "0.37"

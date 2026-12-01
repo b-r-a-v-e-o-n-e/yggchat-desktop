@@ -246,7 +246,7 @@ mod tests {
         open(h.state_mut());
         h.state_mut().state.settings_ui.section = Section::Advanced;
         h.run();
-        click(&mut h, "Закрыть Мимир");
+        click(&mut h, "Закрыть YggChat");
         h.get_by_label("OK").click();
         h.step();
         assert!(commands(&h).contains(&ViewportCommand::Close));

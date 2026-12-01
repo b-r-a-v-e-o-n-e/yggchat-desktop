@@ -14,10 +14,10 @@
 
 [Setup]
 AppId=Mimir.Desktop
-AppName=Mimir
+AppName=YggChat
 AppVersion={#Version}
-AppPublisher=JB-SelfCompany
-AppPublisherURL=https://github.com/JB-SelfCompany/mimir-desktop
+AppPublisher=b-r-a-v-e-o-n-e
+AppPublisherURL=https://github.com/b-r-a-v-e-o-n-e/yggchat-desktop
 VersionInfoVersion={#Version}
 PrivilegesRequired=lowest
 DefaultDirName={userpf}\Mimir
@@ -26,7 +26,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 SetupIconFile=mimir.ico
 UninstallDisplayIcon={app}\mimir.ico
-UninstallDisplayName=Mimir
+UninstallDisplayName=YggChat
 OutputDir=.
 OutputBaseFilename=mimir-desktop-{#Tag}-windows-x86_64-setup
 Compression=lzma2/ultra64
@@ -43,7 +43,7 @@ Source: "mimir.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 ; The AppUserModelID is the one our toasts use (platform::notify::APP_ID): Windows shows them as «Mimir».
-Name: "{userprograms}\Mimir"; Filename: "{app}\mimir-desktop.exe"; IconFilename: "{app}\mimir.ico"; AppUserModelID: "Mimir.Desktop"
+Name: "{userprograms}\YggChat"; Filename: "{app}\mimir-desktop.exe"; IconFilename: "{app}\mimir.ico"; AppUserModelID: "Mimir.Desktop"
 
 [Registry]
 Root: HKCU; Subkey: "Software\Classes\mimir"; ValueType: string; ValueData: "URL:Mimir link"; Flags: uninsdeletekey
@@ -53,7 +53,7 @@ Root: HKCU; Subkey: "Software\Classes\mimir\shell\open\command"; ValueType: stri
 Root: HKCU; Subkey: "Software\Classes\AppUserModelId\Mimir.Desktop"; ValueType: string; ValueName: "DisplayName"; ValueData: "Mimir"; Flags: uninsdeletekey
 
 [Run]
-Filename: "{app}\mimir-desktop.exe"; Description: "{cm:LaunchProgram,Mimir}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\mimir-desktop.exe"; Description: "{cm:LaunchProgram,YggChat}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 ; Left behind by the self-updater (src/platform/update.rs).

@@ -1,18 +1,19 @@
 //! First-run screen (Android activity_introduction).
 use crate::{i18n::{tr, Key, Lang}, ui::theme::Palette};
-use eframe::egui::{self, vec2, Button, CentralPanel, Frame, Pos2, RichText, Sense, Stroke, TextEdit};
+use eframe::egui::{self, vec2, Button, CentralPanel, Frame, RichText, Sense, TextEdit};
 
-/// Mannaz rune: two verticals joined at the top by an X.
-pub fn rune(ui: &mut egui::Ui, p: &Palette) {
+/// YggChat application logo.
+pub fn rune(ui: &mut egui::Ui, _p: &Palette) {
     let (rect, _) = ui.allocate_exact_size(vec2(96., 96.), Sense::hover());
-    let (l, r) = (rect.left() + 20., rect.right() - 20.);
-    let mid = rect.center().y - 8.;
-    let s = Stroke::new(6., p.text);
-    let g = ui.painter();
-    g.line_segment([Pos2::new(l, rect.top()), Pos2::new(l, rect.bottom())], s);
-    g.line_segment([Pos2::new(r, rect.top()), Pos2::new(r, rect.bottom())], s);
-    g.line_segment([Pos2::new(l, rect.top()), Pos2::new(r, mid)], s);
-    g.line_segment([Pos2::new(r, rect.top()), Pos2::new(l, mid)], s);
+    let id = egui::Id::new("ygg-startup-logo");
+    let cached = ui.ctx().data_mut(|d| d.get_temp::<egui::TextureHandle>(id));
+    let tex = if let Some(t) = cached { t } else {
+        let Ok(img) = image::load_from_memory(include_bytes!("../../assets/icons/app.png")) else { return };
+        let img = img.to_rgba8();
+        let t = ui.ctx().load_texture("ygg-startup-logo", egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], img.as_raw()), egui::TextureOptions::LINEAR);
+        ui.ctx().data_mut(|d| d.insert_temp(id, t.clone())); t
+    };
+    egui::Image::new((tex.id(), rect.size())).paint_at(ui, rect);
 }
 
 /// The startup screen while `backup::restore` runs: the rune, a spinner and `text`; with `close` (another

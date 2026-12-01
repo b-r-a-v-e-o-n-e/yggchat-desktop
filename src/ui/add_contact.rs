@@ -101,12 +101,12 @@ pub fn show(app: &mut MimirDesktop, ctx: &egui::Context) {
             }
             ui.add_space(6.);
             ui.columns(if cfg!(target_os = "linux") { 2 } else { 1 }, |cols| {
-                if cols[0].add_enabled(d.qr_scan.is_none(), egui::Button::new("🖼 QR image").min_size(vec2(0., 34.))).clicked() {
+                if cols[0].add_enabled(d.qr_scan.is_none(), egui::Button::new(if lang == crate::i18n::Lang::En || lang == crate::i18n::Lang::Ru { "🖼 QR image" } else { tr(lang, Key::QrImage) }).min_size(vec2(0., 34.))).clicked() {
                     d.qr_error = None;
                     d.qr_scan = Some(crate::ui::contact_scan::pick(ctx, false));
                 }
                 if cfg!(target_os = "linux") {
-                    if cols[1].add_enabled(d.qr_scan.is_none(), egui::Button::new("📷 Camera QR").min_size(vec2(0., 34.))).clicked() {
+                    if cols[1].add_enabled(d.qr_scan.is_none(), egui::Button::new(if lang == crate::i18n::Lang::En || lang == crate::i18n::Lang::Ru { "📷 Camera QR" } else { tr(lang, Key::ScanQr) }).min_size(vec2(0., 34.))).clicked() {
                         d.qr_error = None;
                         d.qr_scan = Some(crate::ui::contact_scan::pick(ctx, true));
                     }

@@ -7,7 +7,7 @@ use crate::{
     media::avatar::{resolve, AvatarError, ACCOUNT_MAX},
     ui::{avatar::pick_button, qr, theme::{dialog, dialog_title, field_label, palette, primary_button}},
 };
-use eframe::egui::{self, vec2, Align, Button, Color32, FontId, Id, Layout, RichText, TextEdit};
+use eframe::egui::{self, vec2, Align, FontId, Id, Layout, RichText, TextEdit};
 
 /// The single local account (Android uses id 1 too).
 pub const ACCOUNT: i32 = 1;

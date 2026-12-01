@@ -24,7 +24,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-const LATEST: &str = "https://api.github.com/repos/b-r-a-v-e-o-n-e/mimir-desktop/releases/latest";
+const LATEST: &str = "https://api.github.com/repos/b-r-a-v-e-o-n-e/yggchat-desktop/releases/latest";
 const EVERY: Duration = Duration::from_secs(24 * 3600);
 /// How often the checker re-reads the setting, so turning it on does not wait for `EVERY`.
 const POLL: Duration = Duration::from_secs(60);

@@ -29,7 +29,8 @@ pub fn dot_color(d: Dot) -> Color32 {
 
 /// 24x24-unit white line icon (same shapes as the mockup) centred in a 30px click target.
 fn icon_button(ui: &mut Ui, icon: Icon, label: &str) -> Response {
-    let (rect, resp) = ui.allocate_exact_size(vec2(30., 30.), Sense::click());
+    let width = if matches!(icon, Icon::Profile) { 30. } else { 28. };
+    let (rect, resp) = ui.allocate_exact_size(vec2(width, 30.), Sense::click());
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
     let g = ui.painter();
     if resp.hovered() {
@@ -71,7 +72,7 @@ fn icon_button(ui: &mut Ui, icon: Icon, label: &str) -> Response {
 }
 
 fn theme_button(ui: &mut Ui, dark: bool, label: &str) -> Response {
-    let (rect, resp) = ui.allocate_exact_size(vec2(30., 30.), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(vec2(28., 30.), Sense::click());
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
     if resp.hovered() {
         ui.painter().rect_filled(rect, 10., Color32::from_white_alpha(24));
@@ -139,6 +140,7 @@ fn toolbar(app: &mut MimirDesktop, ui: &mut Ui, p: &Palette) {
                 ui.painter().circle_filled(r.center(), 4., dot_color(d));
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                ui.spacing_mut().item_spacing.x = 0.;
                 let more = icon_button(ui, Icon::More, tr(lang, Key::MainMenu));
                 egui::Popup::menu(&more).show(|ui| {
                     ui.set_min_width(238.);

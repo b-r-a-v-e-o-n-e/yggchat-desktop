@@ -145,6 +145,7 @@ impl AppState {
 #[derive(Default)]
 pub struct AppState {
     pub chats: Vec<ChatRow>,
+    pub last_profile_poll: Option<Instant>,
     pub selected: Option<ChatKey>,
     pub info_open: bool,
     pub contact_ui: crate::ui::info_panel::ContactUi,

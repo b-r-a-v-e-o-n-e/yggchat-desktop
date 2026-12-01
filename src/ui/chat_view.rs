@@ -87,25 +87,58 @@ pub(crate) fn paint_wallpaper(ui: &Ui, rect: Rect, p: &Palette, wallpaper: &str)
     let painter = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
     painter.rect_filled(rect, 0., p.canvas);
     match wallpaper {
-        "doodles" => {
-            let ink = p.text_dim.gamma_multiply(0.24);
-            let stroke = Stroke::new(1., ink);
-            let mut y = rect.top() + 16.;
-            let mut row = 0;
+        "doodles" | "circuit" | "orbit" | "botanical" | "contours" | "freeform" | "bold" | "squiggles" | "winter" | "social" | "floral" | "rhythm" | "cosmic" => {
+            let dark = ui.visuals().dark_mode;
+            let bytes: &[u8] = match (wallpaper, dark) {
+                ("doodles", true) => include_bytes!("../../assets/backgrounds/chat_dark.png"),
+                ("doodles", false) => include_bytes!("../../assets/backgrounds/chat_light.png"),
+                ("circuit", true) => include_bytes!("../../assets/backgrounds/circuit_dark.png"),
+                ("circuit", false) => include_bytes!("../../assets/backgrounds/circuit_light.png"),
+                ("orbit", true) => include_bytes!("../../assets/backgrounds/orbit_dark.png"),
+                ("orbit", false) => include_bytes!("../../assets/backgrounds/orbit_light.png"),
+                ("botanical", true) => include_bytes!("../../assets/backgrounds/botanical_dark.png"),
+                ("botanical", false) => include_bytes!("../../assets/backgrounds/botanical_light.png"),
+                ("contours", true) => include_bytes!("../../assets/backgrounds/contours_dark.png"),
+                ("contours", false) => include_bytes!("../../assets/backgrounds/contours_light.png"),
+                ("freeform", true) => include_bytes!("../../assets/backgrounds/freeform_dark.png"),
+                ("freeform", false) => include_bytes!("../../assets/backgrounds/freeform_light.png"),
+                ("bold", true) => include_bytes!("../../assets/backgrounds/bold_dark.png"),
+                ("bold", false) => include_bytes!("../../assets/backgrounds/bold_light.png"),
+                ("squiggles", true) => include_bytes!("../../assets/backgrounds/squiggles_dark.png"),
+                ("squiggles", false) => include_bytes!("../../assets/backgrounds/squiggles_light.png"),
+                ("winter", true) => include_bytes!("../../assets/backgrounds/winter_dark.png"),
+                ("winter", false) => include_bytes!("../../assets/backgrounds/winter_light.png"),
+                ("social", true) => include_bytes!("../../assets/backgrounds/social_dark.png"),
+                ("social", false) => include_bytes!("../../assets/backgrounds/social_light.png"),
+                ("floral", true) => include_bytes!("../../assets/backgrounds/floral_dark.png"),
+                ("floral", false) => include_bytes!("../../assets/backgrounds/floral_light.png"),
+                ("rhythm", true) => include_bytes!("../../assets/backgrounds/rhythm_dark.png"),
+                ("rhythm", false) => include_bytes!("../../assets/backgrounds/rhythm_light.png"),
+                ("cosmic", true) => include_bytes!("../../assets/backgrounds/cosmic_dark.png"),
+                ("cosmic", false) => include_bytes!("../../assets/backgrounds/cosmic_light.png"),
+                _ => return,
+            };
+            let id = Id::new(("yggchat-wallpaper-v8", wallpaper, dark));
+            let cached = ui.ctx().data_mut(|d| d.get_temp::<egui::TextureHandle>(id));
+            let texture = if let Some(texture) = cached { texture } else {
+                let Ok(image) = image::load_from_memory(bytes) else { return };
+                let rgba = image.to_rgba8();
+                let size = [rgba.width() as usize, rgba.height() as usize];
+                let texture = ui.ctx().load_texture(format!("yggchat-{wallpaper}-{dark}"), egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw()), egui::TextureOptions::LINEAR);
+                ui.ctx().data_mut(|d| d.insert_temp(id, texture.clone()));
+                texture
+            };
+            let tile = 320.;
+            let uv = Rect::from_min_max(pos2(0., 0.), pos2(1., 1.));
+            // Clip only; changing height never changes the scale of a motif.
+            let mut y = rect.top();
             while y < rect.bottom() {
-                let mut x = rect.left() + 18. + (row % 2) as f32 * 20.;
-                let mut col = 0;
+                let mut x = rect.left();
                 while x < rect.right() {
-                    let c = pos2(x, y);
-                    match (row + col) % 4 {
-                        0 => { painter.circle_stroke(c, 9., stroke); painter.line_segment([c + vec2(-13., 5.), c + vec2(13., -5.)], stroke); }
-                        1 => { painter.add(Shape::closed_line(vec![c+vec2(-9.,-7.),c+vec2(9.,-7.),c+vec2(9.,5.),c+vec2(1.,5.),c+vec2(-6.,10.),c+vec2(-6.,5.),c+vec2(-9.,5.)],stroke)); }
-                        2 => { painter.line_segment([c+vec2(-7.,0.),c+vec2(7.,0.)],stroke); painter.line_segment([c+vec2(0.,-7.),c+vec2(0.,7.)],stroke); painter.circle_filled(c+vec2(13.,8.),1.2,ink); }
-                        _ => { painter.add(Shape::closed_line(vec![c+vec2(0.,-11.),c+vec2(10.,0.),c+vec2(0.,11.),c+vec2(-10.,0.)],stroke)); }
-                    }
-                    x += 43.; col += 1;
+                    painter.image(texture.id(), Rect::from_min_size(pos2(x, y), vec2(tile, tile)), uv, Color32::WHITE);
+                    x += tile;
                 }
-                y += 43.; row += 1;
+                y += tile;
             }
         }
         "dots" => {
@@ -546,8 +579,8 @@ fn header(ui: &mut Ui, state: &mut AppState, data_dir: &Path, lang: Lang, p: &Pa
             let path = path.as_deref();
             match chat.key {
                 ChatKey::SAVED => paint_saved(ui.painter(), av, p.accent),
-                ChatKey::Group(id) => avatar::paint(ui, thumbs, av, path, avatar_seed_color(id.to_string().as_bytes(), ui.visuals().dark_mode), 3.),
-                ChatKey::Contact(_) => avatar::paint(ui, thumbs, av, path, avatar_color(&chat.pubkey), 3.),
+                ChatKey::Group(id) => avatar::paint(ui, thumbs, av, path, avatar_seed_color(id.to_string().as_bytes(), ui.visuals().dark_mode), 16.),
+                ChatKey::Contact(_) => avatar::paint(ui, thumbs, av, path, avatar_color(&chat.pubkey), 16.),
             }
             let badge = if group { Some(status_color(chat.status)) } else { (online && !saved).then_some(Color32::from_rgb(0x00, 0xAA, 0x00)) };
             if let Some(colour) = badge {
