@@ -85,7 +85,7 @@ fn row(
         ChatKey::Group(id) => avatar::paint(ui, thumbs, av, path.as_deref(), avatar_seed_color(id.to_string().as_bytes(), dark), 3.),
         ChatKey::Contact(_) => avatar::paint(ui, thumbs, av, path.as_deref(), avatar_color(&r.pubkey), 3.),
     }
-    if matches!(r.key, ChatKey::Contact(_)) {
+    if matches!(r.key, ChatKey::Contact(id) if id != crate::model::chat_list::SAVED_ID) {
         let dot = Rect::from_center_size(pos2(av.right() - 4., av.bottom() - 4.), vec2(11., 11.));
         g.circle_filled(dot.center(), 5.5, if online { Color32::from_rgb(0x40, 0xC4, 0x63) } else { Color32::from_gray(0x86) });
         g.circle_stroke(dot.center(), 5.5, Stroke::new(1.5, fill));
@@ -112,7 +112,7 @@ fn row(
     g.text(pos2(card.right() - 12., card.top() + 14.), Align2::RIGHT_TOP, fmt_time(r.time, OffsetDateTime::now_utc().unix_timestamp() * 1000), FontId::proportional(11.5), p.text_dim);
     if let Some(text) = badge(r) {
         let bg = if matches!(r.request, Request::Pending | Request::Declined) { p.accent } else { p.accent.gamma_multiply(0.9) };
-        let galley = g.layout_no_wrap(text, FontId::proportional(10.5), Color32::WHITE);
+        let galley = g.layout_no_wrap(text, FontId::proportional(10.5), Color32::BLACK);
         let w = (galley.size().x + 12.).max(20.);
         let pill = Rect::from_min_size(pos2(card.right() - 12. - w, card.top() + 39.), vec2(w, 18.));
         g.rect_filled(pill, CornerRadius::same(9), bg);

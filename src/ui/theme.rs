@@ -145,7 +145,7 @@ mod tests {
         assert_eq!(ctx.style_of(Theme::Light).visuals.panel_fill, palette(false).list_bg);
         let v = &ctx.style_of(Theme::Light).visuals;
         let r = CornerRadius::same(16);
-        assert_eq!((v.widgets.inactive.corner_radius, v.window_corner_radius, v.menu_corner_radius), (r, r, r), "half egui's 6");
+        assert_eq!((v.widgets.inactive.corner_radius, v.window_corner_radius, v.menu_corner_radius), (r, r, r), "consistent rounded corners");
     }
     #[test]
     fn palette_matches_spec() {
