@@ -4,11 +4,11 @@ use eframe::egui::{self, vec2, Button, CentralPanel, Frame, RichText, Sense, Tex
 
 /// YggChat application logo.
 pub fn rune(ui: &mut egui::Ui, _p: &Palette) {
-    let (rect, _) = ui.allocate_exact_size(vec2(96., 96.), Sense::hover());
+    let (rect, _) = ui.allocate_exact_size(vec2(154., 154.), Sense::hover());
     let id = egui::Id::new("ygg-startup-logo");
     let cached = ui.ctx().data_mut(|d| d.get_temp::<egui::TextureHandle>(id));
     let tex = if let Some(t) = cached { t } else {
-        let Ok(img) = image::load_from_memory(include_bytes!("../../assets/icons/app.png")) else { return };
+        let Ok(img) = image::load_from_memory(include_bytes!("../../assets/icons/logo_mark.png")) else { return };
         let img = img.to_rgba8();
         let t = ui.ctx().load_texture("ygg-startup-logo", egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], img.as_raw()), egui::TextureOptions::LINEAR);
         ui.ctx().data_mut(|d| d.insert_temp(id, t.clone())); t
@@ -77,7 +77,7 @@ pub fn show(ui: &mut egui::Ui, lang: Lang, p: &Palette, name: &mut String, impor
             }
             ui.add_space(16.);
             let b = Button::new(RichText::new(tr(lang, Key::GetStarted)).size(15.).color(egui::Color32::BLACK))
-                .fill(p.accent)
+                 .fill(egui::Color32::from_white_alpha(235))
                 .min_size(vec2(180., 38.));
             let button = ui.add(b);
             start |= button.clicked();

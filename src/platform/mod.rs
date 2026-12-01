@@ -60,7 +60,7 @@ pub fn register_scheme() {
     let exe = exe.display();
     let key = r"HKCU\Software\Classes\mimir";
     let values = [
-        (key.to_string(), None, "URL:Mimir link".to_string()),
+        (key.to_string(), None, "URL:YggChat link".to_string()),
         (key.to_string(), Some("URL Protocol"), String::new()),
         (format!(r"{key}\DefaultIcon"), None, format!("\"{exe}\",0")),
         (format!(r"{key}\shell\open\command"), None, format!("\"{exe}\" \"%1\"")),
@@ -91,7 +91,7 @@ fn reg_add(key: &str, name: Option<&str>, data: &str) -> bool {
     ok
 }
 
-/// Names our toasts' AppUserModelID «Mimir», with the app icon (written to `<root>/mimir.png`), for the current user.
+/// Names our toasts' AppUserModelID «YggChat», with the app icon (written to `<root>/mimir.png`), for the current user.
 /// ponytail: an id registered only under HKCU\Software\Classes\AppUserModelId (no Start-menu shortcut); Windows 10+
 /// shows such toasts, but they get no Action Center settings entry of their own. Best-effort: failures are only logged.
 #[cfg(windows)]
@@ -120,7 +120,7 @@ fn desktop_entry(exe: &std::path::Path, icon: &std::path::Path) -> String {
 }
 
 /// Makes `mimir://` links open this executable, for the current user only, and gives its entry the app icon (an
-/// unthemed `~/.local/share/icons/mimir-desktop.png`, as the .deb's is in /usr/share/pixmaps; it is 144 px, no
+/// unthemed `~/.local/share/icons/yggchat-desktop.png`, as the .deb's is in /usr/share/pixmaps; it is 144 px, no
 /// hicolor size); failures are only logged.
 #[cfg(target_os = "linux")]
 pub fn register_scheme() {
@@ -129,16 +129,16 @@ pub fn register_scheme() {
     }
     let (Ok(exe), Some(dirs)) = (std::env::current_exe(), directories::BaseDirs::new()) else { return };
     let (apps, icons) = (dirs.data_dir().join("applications"), dirs.data_dir().join("icons"));
-    let icon = icons.join("mimir-desktop.png");
+    let icon = icons.join("yggchat-desktop.png");
     if let Err(e) = std::fs::create_dir_all(&icons).and_then(|_| std::fs::write(&icon, tray::ICON)) {
         tracing::warn!("app icon not written: {e}");
     }
     let entry = desktop_entry(&exe, &icon);
-    if let Err(e) = std::fs::create_dir_all(&apps).and_then(|_| std::fs::write(apps.join("mimir-desktop.desktop"), entry)) {
+    if let Err(e) = std::fs::create_dir_all(&apps).and_then(|_| std::fs::write(apps.join("yggchat-desktop.desktop"), entry)) {
         tracing::warn!("mimir:// registration failed: {e}");
         return;
     }
-    let status = std::process::Command::new("xdg-mime").args(["default", "mimir-desktop.desktop", "x-scheme-handler/mimir"]).status();
+    let status = std::process::Command::new("xdg-mime").args(["default", "yggchat-desktop.desktop", "x-scheme-handler/mimir"]).status();
     if !status.as_ref().is_ok_and(|s| s.success()) {
         tracing::warn!("xdg-mime failed: {status:?}");
     }
@@ -192,10 +192,10 @@ mod tests {
 
     #[test]
     fn desktop_entry_has_the_icon() {
-        let entry = desktop_entry(std::path::Path::new("/home/u/mimir/mimir-desktop"), std::path::Path::new("/home/u/.local/share/icons/mimir-desktop.png"));
+        let entry = desktop_entry(std::path::Path::new("/home/u/mimir/yggchat-desktop"), std::path::Path::new("/home/u/.local/share/icons/yggchat-desktop.png"));
         assert_eq!(
             entry,
-            "[Desktop Entry]\nType=Application\nName=YggChat\nExec=\"/home/u/mimir/mimir-desktop\" %u\nIcon=/home/u/.local/share/icons/mimir-desktop.png\nTerminal=false\nCategories=Network;InstantMessaging;\nMimeType=x-scheme-handler/mimir;\n"
+            "[Desktop Entry]\nType=Application\nName=YggChat\nExec=\"/home/u/mimir/yggchat-desktop\" %u\nIcon=/home/u/.local/share/icons/yggchat-desktop.png\nTerminal=false\nCategories=Network;InstantMessaging;\nMimeType=x-scheme-handler/mimir;\n"
         );
     }
 

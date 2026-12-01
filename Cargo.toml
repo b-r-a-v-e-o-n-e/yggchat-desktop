@@ -1,8 +1,8 @@
 [package]
-name = "mimir-desktop"
-version = "1.0.3"
+name = "yggchat-desktop"
+version = "2.0.0"
 edition = "2024"
-description = "Desktop client for the Mimir P2P messenger (Yggdrasil)"
+description = "Desktop client for the YggChat messenger on Yggdrasil"
 license = "MPL-2.0"
 repository = "https://github.com/b-r-a-v-e-o-n-e/yggchat-desktop"
 
@@ -63,12 +63,12 @@ tempfile = "3"
 maintainer = "b-r-a-v-e-o-n-e <b-r-a-v-e-o-n-e@users.noreply.github.com>"
 section = "net"
 revision = ""
-extended-description = "Peer-to-peer messenger over the Yggdrasil network, compatible with Mimir for Android."
+extended-description = "Peer-to-peer messenger over the Yggdrasil network, compatible with YggChat for Android."
 depends = "$auto, ffmpeg, libayatana-appindicator3-1"
 assets = [
-    ["target/release/mimir-desktop", "usr/bin/", "755"],
-    ["packaging/linux/mimir-desktop.desktop", "usr/share/applications/", "644"],
-    ["assets/icons/app.png", "usr/share/pixmaps/mimir-desktop.png", "644"],
+    ["target/release/yggchat-desktop", "usr/bin/", "755"],
+    ["packaging/linux/yggchat-desktop.desktop", "usr/share/applications/", "644"],
+    ["assets/icons/app.png", "usr/share/pixmaps/yggchat-desktop.png", "644"],
 ]
 
 # ygg_stream is a cdylib; at opt-level 0 share-generics exports >65535 symbols and gnu ld fails ("export ordinal too large").

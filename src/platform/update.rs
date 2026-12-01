@@ -1,4 +1,4 @@
-//! Self-update from the GitHub Releases of mimir-desktop. A thread checks \`releases/latest\` at start and once a day
+//! Self-update from the GitHub Releases of yggchat-desktop. A thread checks \`releases/latest\` at start and once a day
 //! (setting «Автоматическая проверка обновлений»); a newer release shows a banner over the chat list and a notification.
 //! «Обновить» downloads this platform's archive next to the executable, checks it against the release's \`SHA256SUMS\`,
 //! takes the executable out of it and swaps it in: the running one is renamed to \`.old\` (removed at the next start),
@@ -31,7 +31,7 @@ const POLL: Duration = Duration::from_secs(60);
 /// The release asset with \`sha256sum\` lines for the others.
 const SUMS: &str = "SHA256SUMS";
 /// The executable's name inside a release archive.
-const EXE: &str = if cfg!(windows) { "mimir-desktop.exe" } else { "mimir-desktop" };
+const EXE: &str = if cfg!(windows) { "yggchat-desktop.exe" } else { "yggchat-desktop" };
 
 /// GitHub's release JSON, the fields we use.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -156,7 +156,7 @@ fn get(url: &str, out: &mut dyn io::Write) -> Result<bool, String> {
     let agent: ureq::Agent =
         ureq::Agent::config_builder().timeout_connect(Some(Duration::from_secs(30))).timeout_per_read(Some(Duration::from_secs(60))).build().into();
     // GitHub's API refuses requests without a User-Agent.
-    match agent.get(url).header("User-Agent", concat!("mimir-desktop/", env!("CARGO_PKG_VERSION"))).call() {
+    match agent.get(url).header("User-Agent", concat!("yggchat-desktop/", env!("CARGO_PKG_VERSION"))).call() {
         Ok(mut resp) => io::copy(&mut resp.body_mut().as_reader(), out).map(|_| true).map_err(|e| e.to_string()),
         Err(ureq::Error::StatusCode(404)) => Ok(false),
         Err(e) => Err(e.to_string()),
@@ -169,7 +169,7 @@ fn get(_url: &str, _out: &mut dyn io::Write) -> Result<bool, String> {
     Err("no network in tests".into())
 }
 
-/// \`path\` with \`suffix\` appended to its file name (\`mimir-desktop.exe.old\`).
+/// \`path\` with \`suffix\` appended to its file name (\`yggchat-desktop.exe.old\`).
 fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
     let mut s = OsString::from(path);
     s.push(suffix);
@@ -242,7 +242,7 @@ fn extract(archive: &Path, name: &str, to: &Path, lang: Lang) -> Result<(), Stri
         .map_err(text)
         .and_then(|s| if s.success() { Ok(()) } else { Err(format!("tar: {s}")) })
         .and_then(|()| {
-            // \`<name>/mimir-desktop\` as the release workflow packs it, or at the top.
+            // \`<name>/yggchat-desktop\` as the release workflow packs it, or at the top.
             let subdirs = fs::read_dir(&dir).map_err(text)?.flatten().map(|e| e.path().join(EXE));
             let found = subdirs.chain([dir.join(EXE)]).find(|p| p.is_file()).ok_or_else(missing)?;
             fs::rename(found, to).map_err(text)
@@ -453,25 +453,25 @@ mod tests {
 
     #[test]
     fn install_kind_by_system_and_place() {
-        assert_eq!(kind("windows", Path::new(r"C:\Users\u\AppData\Local\Programs\Mimir\mimir-desktop.exe")), Install::Windows);
-        assert_eq!(kind("linux", Path::new("/usr/bin/mimir-desktop")), Install::Package);
-        assert_eq!(kind("linux", Path::new("/opt/mimir/mimir-desktop")), Install::Package);
-        assert_eq!(kind("linux", Path::new("/home/u/apps/mimir-desktop/mimir-desktop")), Install::LinuxArchive);
+        assert_eq!(kind("windows", Path::new(r"C:\Users\u\AppData\Local\Programs\Mimir\yggchat-desktop.exe")), Install::Windows);
+        assert_eq!(kind("linux", Path::new("/usr/bin/yggchat-desktop")), Install::Package);
+        assert_eq!(kind("linux", Path::new("/opt/mimir/yggchat-desktop")), Install::Package);
+        assert_eq!(kind("linux", Path::new("/home/u/apps/yggchat-desktop/yggchat-desktop")), Install::LinuxArchive);
         assert_eq!(kind("macos", Path::new("/Applications/Mimir")), Install::Package);
     }
 
     #[test]
     fn asset_for_each_install() {
         let r = release("v1.2.0", &[
-            "mimir-desktop-v1.2.0-windows-x86_64-setup.exe",
-            "mimir-desktop-v1.2.0-windows-x86_64.zip",
-            "mimir-desktop-v1.2.0-linux-x86_64.tar.gz",
-            "mimir-desktop_1.2.0_amd64.deb",
+            "yggchat-desktop-v1.2.0-windows-x86_64-setup.exe",
+            "yggchat-desktop-v1.2.0-windows-x86_64.zip",
+            "yggchat-desktop-v1.2.0-linux-x86_64.tar.gz",
+            "yggchat-desktop_1.2.0_amd64.deb",
             "SHA256SUMS",
         ]);
         let name = |i| asset(&r, i).map(|a| a.name.as_str());
-        assert_eq!(name(Install::Windows), Some("mimir-desktop-v1.2.0-windows-x86_64.zip"));
-        assert_eq!(name(Install::LinuxArchive), Some("mimir-desktop-v1.2.0-linux-x86_64.tar.gz"));
+        assert_eq!(name(Install::Windows), Some("yggchat-desktop-v1.2.0-windows-x86_64.zip"));
+        assert_eq!(name(Install::LinuxArchive), Some("yggchat-desktop-v1.2.0-linux-x86_64.tar.gz"));
         assert_eq!(name(Install::Package), None, "the .deb is only notified");
         assert!(!registers_scheme(Install::Package) && registers_scheme(Install::LinuxArchive) && registers_scheme(Install::Windows));
         assert_eq!(asset(&release("v1.2.0", &["SHA256SUMS"]), Install::Windows), None, "a release without our archive");
@@ -479,9 +479,9 @@ mod tests {
 
     #[test]
     fn hash_read_from_sums() {
-        let sums = "aa11  mimir-desktop-v1.2.0-linux-x86_64.tar.gz\nBB22 *mimir-desktop-v1.2.0-windows-x86_64.zip\n";
-        assert_eq!(expected_hash(sums, "mimir-desktop-v1.2.0-windows-x86_64.zip"), Some("BB22"));
-        assert_eq!(expected_hash(sums, "mimir-desktop-v1.2.0-linux-x86_64.tar.gz"), Some("aa11"));
+        let sums = "aa11  yggchat-desktop-v1.2.0-linux-x86_64.tar.gz\nBB22 *yggchat-desktop-v1.2.0-windows-x86_64.zip\n";
+        assert_eq!(expected_hash(sums, "yggchat-desktop-v1.2.0-windows-x86_64.zip"), Some("BB22"));
+        assert_eq!(expected_hash(sums, "yggchat-desktop-v1.2.0-linux-x86_64.tar.gz"), Some("aa11"));
         assert_eq!(expected_hash(sums, "other.zip"), None);
     }
 
@@ -546,8 +546,8 @@ mod tests {
 
     #[test]
     fn release_without_our_files_says_so_in_russian() {
-        let exe = Path::new("mimir-desktop.exe");
-        let zip = "mimir-desktop-v9.0.0-windows-x86_64.zip";
+        let exe = Path::new("yggchat-desktop.exe");
+        let zip = "yggchat-desktop-v9.0.0-windows-x86_64.zip";
         assert_eq!(install(&release("v9.0.0", &[SUMS]), Install::Windows, exe, Lang::Ru), Err("в выпуске нет архива для этой системы".into()));
         assert_eq!(install(&release("v9.0.0", &[zip]), Install::Windows, exe, Lang::Ru), Err("в выпуске нет SHA256SUMS".into()));
         assert_eq!(install(&release("v9.0.0", &[zip]), Install::Windows, exe, Lang::En), Err("SHA256SUMS is missing from the release".into()));
@@ -596,7 +596,7 @@ mod tests {
         assert!(h.query_by_label_contains("Доступна новая версия").is_none());
         found(&mut h, false, Ok(None));
         assert!(h.query_by_label_contains("Доступна новая версия").is_none(), "up to date (also: no releases yet)");
-        let archive = if cfg!(windows) { "mimir-desktop-v9.0.0-windows-x86_64.zip" } else { "mimir-desktop-v9.0.0-linux-x86_64.tar.gz" };
+        let archive = if cfg!(windows) { "yggchat-desktop-v9.0.0-windows-x86_64.zip" } else { "yggchat-desktop-v9.0.0-linux-x86_64.tar.gz" };
         found(&mut h, false, Ok(Some(release("v9.0.0", &[archive, SUMS]))));
         h.get_by_label("Доступна новая версия 9.0.0 — Обновить").click();
         h.run();

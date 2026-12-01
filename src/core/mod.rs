@@ -32,7 +32,7 @@ mod tests {
 pub fn valid_key(key: &[u8], what: &str) -> bool {
     let ok = key.len() == 32;
     if !ok {
-        eprintln!("mimir-desktop: refusing to {what} with a {}-byte key", key.len());
+        eprintln!("yggchat-desktop: refusing to {what} with a {}-byte key", key.len());
     }
     ok
 }

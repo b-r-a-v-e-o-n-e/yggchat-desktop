@@ -10,7 +10,7 @@ fn decode(path: &Path) -> Result<String, String> {
     let text = String::from_utf8(out.stdout).map_err(|_| "QR is not UTF-8.".to_string())?;
     let mut lines = text.lines();
     let first = lines.next().ok_or("Empty QR code.")?;
-    if lines.next().is_some() || first.len() > 8192 { return Err("Expected one Mimir contact QR.".into()); }
+    if lines.next().is_some() || first.len() > 8192 { return Err("Expected one YggChat contact QR.".into()); }
     Ok(first.to_string())
 }
 

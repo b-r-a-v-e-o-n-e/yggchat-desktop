@@ -256,18 +256,17 @@ fn about_image(ui: &mut egui::Ui, name: &'static str, bytes: &[u8], size: f32, r
 pub fn about(app: &mut MimirDesktop, ui: &mut egui::Ui) {
     let (lang, p) = (app.lang, pal(ui));
     ui.vertical_centered(|ui| {
-        about_image(ui, "app", include_bytes!("../../../assets/icons/logo_mark.png"), 88., 0);
+        about_image(ui, "app", include_bytes!("../../../assets/icons/logo_mark.png"), 141., 0);
         ui.add_space(8.);
         ui.label(RichText::new("YggChat Desktop").size(18.).family(FontFamily::Name("bold".into())).color(p.text));
         // ponytail: the core (mimir crate) exposes no version, so only ours is shown.
         ui.label(RichText::new(trf(lang, Key::AboutVersion, &[env!("CARGO_PKG_VERSION")])).size(14.).color(p.text));
-        ui.label(RichText::new("UI edition 0.9.0").size(12.).color(p.accent));
         ui.add_space(12.);
         ui.label(RichText::new(tr(lang, Key::Author)).color(p.text_dim));
         about_image(ui, "author", include_bytes!("../../../assets/icons/author.png"), 84., 42);
         ui.label(RichText::new("Kristo^Di^Giorgio").size(17.).strong());
         ui.hyperlink_to("b-r-a-v-e-o-n-e", SITE);
-        ui.label(RichText::new("Based on the open-source Mimir project").size(12.).color(p.text_dim));
+        ui.label(RichText::new("Built for the Yggdrasil network").size(12.).color(p.text_dim));
     });
     ui.add_space(12.);
     updates(app, ui, &p);

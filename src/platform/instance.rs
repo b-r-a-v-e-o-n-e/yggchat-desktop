@@ -80,7 +80,7 @@ fn try_acquire(root: &Path, link: Option<&str>, wait: Duration) -> io::Result<Ac
 }
 
 /// The primary may still be between taking the lock and writing its port (the file then names a crashed run's port):
-/// `tries` times, 100 ms apart. Whether the line reached a Mimir instance.
+/// `tries` times, 100 ms apart. Whether the line reached a YggChat instance.
 fn forward(root: &Path, line: &str, tries: u32) -> bool {
     for _ in 0..tries {
         let port = fs::read_to_string(root.join(PORT)).ok().and_then(|p| p.trim().parse::<u16>().ok());
@@ -89,7 +89,7 @@ fn forward(root: &Path, line: &str, tries: u32) -> bool {
         }
         std::thread::sleep(Duration::from_millis(100));
     }
-    tracing::warn!("could not reach the running Mimir instance; link dropped");
+    tracing::warn!("could not reach the running YggChat instance; link dropped");
     false
 }
 
@@ -101,7 +101,7 @@ fn send_to_mimir(mut s: TcpStream, line: &str) -> bool {
     greeted && writeln!(s, "{line}").is_ok()
 }
 
-/// The first argument that is a Mimir link (`mimir://…` or `https://go.mimir.im/…`).
+/// The first argument that is a YggChat link (`mimir://…` or `https://go.mimir.im/…`).
 pub fn link_arg(mut args: impl Iterator<Item = String>) -> Option<String> {
     args.find(|a| a.starts_with("mimir://") || a.starts_with("https://go.mimir.im/"))
 }
@@ -150,7 +150,7 @@ mod tests {
 
     #[test]
     fn stale_port_of_another_service_gets_no_link() {
-        // The file names a port some other local service took after a crash; it answers, but not as Mimir.
+        // The file names a port some other local service took after a crash; it answers, but not as YggChat.
         let tmp = tempfile::tempdir().unwrap();
         let other = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
         fs::write(tmp.path().join(PORT), other.local_addr().unwrap().port().to_string()).unwrap();

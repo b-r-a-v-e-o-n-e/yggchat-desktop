@@ -3353,43 +3353,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "mimir-desktop"
-version = "1.0.3"
-dependencies = [
- "base64 0.23.1",
- "cpal",
- "directories",
- "eframe",
- "egui_extras",
- "egui_kittest",
- "gtk",
- "hex",
- "image",
- "mimir",
- "notify-rust",
- "qrcode",
- "raw-window-handle",
- "rfd",
- "rodio",
- "semver",
- "serde",
- "serde_json",
- "sha2 0.11.1",
- "symphonia",
- "sys-locale",
- "tempfile",
- "time",
- "tracing",
- "tracing-subscriber",
- "tray-icon",
- "ureq",
- "urlencoding",
- "windows-sys 0.61.2",
- "winresource",
- "zip",
-]
-
-[[package]]
 name = "minimal-lexical"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7646,6 +7609,43 @@ dependencies = [
  "tracing-android",
  "tracing-subscriber",
  "yggdrasil",
+]
+
+[[package]]
+name = "yggchat-desktop"
+version = "2.0.0"
+dependencies = [
+ "base64 0.23.1",
+ "cpal",
+ "directories",
+ "eframe",
+ "egui_extras",
+ "egui_kittest",
+ "gtk",
+ "hex",
+ "image",
+ "mimir",
+ "notify-rust",
+ "qrcode",
+ "raw-window-handle",
+ "rfd",
+ "rodio",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "symphonia",
+ "sys-locale",
+ "tempfile",
+ "time",
+ "tracing",
+ "tracing-subscriber",
+ "tray-icon",
+ "ureq",
+ "urlencoding",
+ "windows-sys 0.61.2",
+ "winresource",
+ "zip",
 ]
 
 [[package]]

@@ -13,7 +13,7 @@ use std::{sync::{atomic::{AtomicU64, AtomicUsize, Ordering}, mpsc::Sender}, time
 /// Android's message alert (PCM WAV).
 const ALERT: &[u8] = include_bytes!("../../assets/sounds/message_alert.wav");
 
-/// Our Windows AppUserModelID (`platform::register_app_id` gives it the name «Mimir» and the icon).
+/// Our Windows AppUserModelID (`platform::register_app_id` gives it the name «YggChat» and the icon).
 pub const APP_ID: &str = "YggChat.Desktop";
 
 /// A burst of notices (a reconnect delivering queued messages) plays the alert once.

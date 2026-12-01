@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=YggChat
+Comment=P2P messenger over Yggdrasil
+Exec=yggchat-desktop %u
+Icon=yggchat-desktop
+Terminal=false
+Categories=Network;InstantMessaging;
+MimeType=x-scheme-handler/mimir;

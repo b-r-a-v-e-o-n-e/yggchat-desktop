@@ -2,7 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use eframe::egui::ViewportBuilder;
-use mimir_desktop::{app::Startup, logs, paths::DataPaths, platform};
+use yggchat_desktop::{app::Startup, logs, paths::DataPaths, platform};
 
 fn main() -> eframe::Result {
     let root = DataPaths::default_for_user().root;

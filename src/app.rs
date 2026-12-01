@@ -146,7 +146,7 @@ impl MimirDesktop {
     pub fn open(ctx: &egui::Context, restored: Result<bool, String>) -> Self {
         let paths = DataPaths::default_for_user();
         // ponytail: a core that fails to open aborts startup with a panic, no error screen.
-        let core = core::open(&paths).expect("failed to open Mimir core");
+        let core = core::open(&paths).expect("failed to open YggChat core");
         // An import is always a sibling (the phone stays in use): this copy needs its own client id, before start.
         // Retried at every start until it succeeds.
         let mut regen_failed = None;

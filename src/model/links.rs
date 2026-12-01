@@ -21,7 +21,7 @@ pub fn parse_contact(input: &str) -> Option<(Vec<u8>, Option<String>)> {
     Some((key, name))
 }
 
-/// Only original Mimir contact QR formats; not arbitrary links or multiline payloads.
+/// Only original YggChat contact QR formats; not arbitrary links or multiline payloads.
 pub fn parse_qr_contact(raw: &str) -> Option<(Vec<u8>, Option<String>)> {
     let s = raw.trim();
     if s.len() > 8192 || !(s.starts_with("mimir://mm/u/") || s.starts_with("https://go.mimir.im/u/") || (s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))) { return None; }

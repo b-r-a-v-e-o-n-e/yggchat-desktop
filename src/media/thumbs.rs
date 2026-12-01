@@ -142,7 +142,7 @@ fn decode(path: &Path, max: u32, square: bool) -> Result<(ColorImage, [u32; 2]),
     let dims = [img.width(), img.height()];
     let side = max.min(dims[0]).min(dims[1]);
     let img = match square {
-        true if dims != [side, side] => img.resize_to_fill(side, side, image::imageops::FilterType::Triangle),
+        true if dims != [side, side] => img.resize_to_fill(side, side, image::imageops::FilterType::CatmullRom),
         false if dims[0].max(dims[1]) > max => img.thumbnail(max, max),
         _ => img,
     };

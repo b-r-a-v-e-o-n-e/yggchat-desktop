@@ -138,7 +138,7 @@ fn open_zip(path: &Path) -> Result<ZipArchive<BufReader<File>>, String> {
     ZipArchive::new(BufReader::new(File::open(path).map_err(text)?)).map_err(text)
 }
 
-/// A Mimir backup: a zip of known entries only, with `mimir.db` among them, and nothing that could escape the data dir.
+/// A YggChat backup: a zip of known entries only, with `mimir.db` among them, and nothing that could escape the data dir.
 pub fn validate(zip: &Path) -> Result<(), String> {
     let archive = open_zip(zip)?;
     let mut has_db = false;
@@ -979,7 +979,7 @@ mod tests {
         assert_eq!(names, [PENDING], "no temp copy left");
     }
 
-    /// A real backup exported by Mimir Android 3.3.7, given by path in `MIMIR_ANDROID_BACKUP`.
+    /// A real backup exported by YggChat Android 3.3.7, given by path in `MIMIR_ANDROID_BACKUP`.
     #[test]
     #[ignore = "needs MIMIR_ANDROID_BACKUP=<path to an Android backup zip>"]
     fn phone_backup_imports() {
