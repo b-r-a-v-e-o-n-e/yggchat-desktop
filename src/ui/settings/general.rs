@@ -173,13 +173,15 @@ pub fn appearance(app: &mut MimirDesktop, ui: &mut egui::Ui) {
         ui.radio_value(&mut choice, Some(Lang::Ru), "Русский");
         ui.radio_value(&mut choice, Some(Lang::En), "English");
     });
+    let other_language_label = field_label(ui, &p, tr(lang, Key::LanguageDesc));
     let language_label = Lang::ALL.iter().skip(2).find(|(language, _)| Some(*language) == choice)
         .map(|(_, label)| *label).unwrap_or_else(|| tr(lang, Key::LanguageDesc));
-    ComboBox::from_id_salt("yggchat-other-language").selected_text(language_label).width(240.).show_ui(ui, |ui| {
+    let combo = ComboBox::from_id_salt("yggchat-other-language").selected_text(language_label).width(240.).show_ui(ui, |ui| {
         for (language, name) in Lang::ALL.into_iter().skip(2) {
             ui.selectable_value(&mut choice, Some(language), name);
         }
     });
+    combo.response.labelled_by(other_language_label.id);
     ui.separator();
     ui.label(RichText::new(tr(lang, Key::Wallpaper)).size(15.).color(p.accent));
     ui.label(RichText::new(tr(lang, Key::WallpaperDesc)).size(12.).color(p.text_dim));
@@ -250,7 +252,7 @@ fn about_image(ui: &mut egui::Ui, name: &'static str, bytes: &[u8], size: f32, r
 pub fn about(app: &mut MimirDesktop, ui: &mut egui::Ui) {
     let (lang, p) = (app.lang, pal(ui));
     ui.vertical_centered(|ui| {
-        about_image(ui, "app", include_bytes!("../../../assets/icons/app.png"), 88., 16);
+        about_image(ui, "app", include_bytes!("../../../assets/icons/logo_mark.png"), 88., 0);
         ui.add_space(8.);
         ui.label(RichText::new("YggChat Desktop").size(18.).family(FontFamily::Name("bold".into())).color(p.text));
         // ponytail: the core (mimir crate) exposes no version, so only ours is shown.
@@ -290,7 +292,8 @@ pub fn about(app: &mut MimirDesktop, ui: &mut egui::Ui) {
 /// with «Обновить» when a newer version can be installed from here.
 fn updates(app: &mut MimirDesktop, ui: &mut egui::Ui, p: &Palette) {
     let lang = app.lang;
-    if ui.checkbox(&mut app.settings.check_updates, tr(lang, Key::AutoUpdates)).changed() {
+    let auto_updates = ui.checkbox(&mut app.settings.check_updates, tr(lang, Key::AutoUpdates));
+    if auto_updates.changed() || auto_updates.clicked() {
         save(app);
     }
     ui.label(RichText::new(tr(lang, Key::AutoUpdatesDesc)).size(12.).color(p.text_dim));
