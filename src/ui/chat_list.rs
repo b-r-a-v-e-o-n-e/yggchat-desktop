@@ -13,8 +13,8 @@ use std::{collections::HashSet, path::Path};
 use time::{OffsetDateTime, UtcOffset};
 
 /// A 48 px avatar with 8 px above and below.
-const ROW_H: f32 = 64.;
-const RIGHT_W: f32 = 46.;
+const ROW_H: f32 = 76.;
+const RIGHT_W: f32 = 58.;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ListAction {
@@ -70,15 +70,14 @@ fn row(
     }
     let dark = ui.visuals().dark_mode;
     let g = ui.painter();
+    let card = rect.shrink2(vec2(6., 4.));
+    let fill = if selected { p.selected } else if resp.hovered() { p.field } else { p.list_bg };
+    g.rect_filled(card, CornerRadius::same(18), fill);
     if selected {
-        g.rect_filled(rect, 0., p.selected);
-        g.rect_filled(Rect::from_min_size(rect.min, vec2(3., ROW_H)), 0., p.accent);
-    } else if resp.hovered() {
-        g.rect_filled(rect, 0., p.divider);
+        g.rect_filled(Rect::from_min_max(card.min, pos2(card.min.x + 4., card.max.y)), CornerRadius::same(18), p.accent);
     }
-    g.hline(rect.x_range(), rect.bottom() - 0.5, Stroke::new(1., p.divider));
 
-    let av = Rect::from_min_size(rect.min + vec2(9., 8.), vec2(48., 48.));
+    let av = Rect::from_min_size(card.min + vec2(12., 10.), vec2(48., 48.));
     let path = resolve(data_dir, &r.avatar);
     match r.key {
         ChatKey::SAVED => paint_saved(g, av, p.accent),
@@ -86,38 +85,38 @@ fn row(
         ChatKey::Group(id) => avatar::paint(ui, thumbs, av, path.as_deref(), avatar_seed_color(id.to_string().as_bytes(), dark), 3.),
         ChatKey::Contact(_) => avatar::paint(ui, thumbs, av, path.as_deref(), avatar_color(&r.pubkey), 3.),
     }
-    if matches!(r.key, ChatKey::Contact(id) if id != crate::model::chat_list::SAVED_ID) {
+    if matches!(r.key, ChatKey::Contact(_)) {
         let dot = Rect::from_center_size(pos2(av.right() - 4., av.bottom() - 4.), vec2(11., 11.));
         g.circle_filled(dot.center(), 5.5, if online { Color32::from_rgb(0x40, 0xC4, 0x63) } else { Color32::from_gray(0x86) });
-        g.circle_stroke(dot.center(), 5.5, Stroke::new(1.5, p.list_bg));
+        g.circle_stroke(dot.center(), 5.5, Stroke::new(1.5, fill));
     }
 
-    let text_x = av.right() + 9.;
-    let clip = Rect::from_min_max(rect.min, pos2(rect.right() - RIGHT_W, rect.bottom())).intersect(ui.clip_rect());
+    let text_x = av.right() + 12.;
+    let clip = Rect::from_min_max(card.min, pos2(card.right() - RIGHT_W, card.bottom())).intersect(ui.clip_rect());
     let tg = g.with_clip_rect(clip);
     let mut name_x = text_x;
     if let Some(g) = r.group {
         // A 16 px icon at alpha .7 before the name: people for a group, Android's channel bullhorn for a channel.
         // ponytail: Android puts the bullhorn in place of a missing channel avatar; here the name icon tells them apart.
         let icon = if g.is_channel { paint_bullhorn } else { paint_people };
-        icon(&tg, pos2(text_x, rect.top() + 12.), 16., p.text.gamma_multiply(0.7));
+        icon(&tg, pos2(text_x, card.top() + 13.), 16., p.text.gamma_multiply(0.7));
         name_x += 20.;
     }
-    let name = tg.text(pos2(name_x, rect.top() + 12.), Align2::LEFT_TOP, &r.name, FontId::new(13.5, FontFamily::Name("bold".into())), p.text);
+    let name = tg.text(pos2(name_x, card.top() + 13.), Align2::LEFT_TOP, &r.name, FontId::new(14.5, FontFamily::Name("bold".into())), p.text);
     if r.group.is_some_and(|g| g.muted) {
         paint_muted_bell(&tg, pos2(name.right() + 5., name.center().y - 6.), 12., p.text_dim);
     }
     let preview = r.preview.lines().next().unwrap_or_default();
-    tg.text(pos2(text_x, rect.top() + 34.), Align2::LEFT_TOP, preview, FontId::proportional(12.), p.text_dim);
+    tg.text(pos2(text_x, card.top() + 38.), Align2::LEFT_TOP, preview, FontId::proportional(12.5), p.text_dim);
 
-    g.text(pos2(rect.right() - 9., rect.top() + 13.), Align2::RIGHT_TOP, fmt_time(r.time, OffsetDateTime::now_utc().unix_timestamp() * 1000), FontId::proportional(11.), p.text_dim);
+    g.text(pos2(card.right() - 12., card.top() + 14.), Align2::RIGHT_TOP, fmt_time(r.time, OffsetDateTime::now_utc().unix_timestamp() * 1000), FontId::proportional(11.5), p.text_dim);
     if let Some(text) = badge(r) {
-        let bg = if matches!(r.request, Request::Pending | Request::Declined) { p.accent } else { Color32::from_rgb(0x80, 0x80, 0x80) };
+        let bg = if matches!(r.request, Request::Pending | Request::Declined) { p.accent } else { p.accent.gamma_multiply(0.9) };
         let galley = g.layout_no_wrap(text, FontId::proportional(10.5), Color32::WHITE);
-        let w = (galley.size().x + 10.).max(16.);
-        let pill = Rect::from_min_size(pos2(rect.right() - 9. - w, rect.top() + 34.), vec2(w, 16.));
-        g.rect_filled(pill, CornerRadius::same(2), bg);
-        g.galley(pill.center() - galley.size() / 2., galley, Color32::WHITE);
+        let w = (galley.size().x + 12.).max(20.);
+        let pill = Rect::from_min_size(pos2(card.right() - 12. - w, card.top() + 39.), vec2(w, 18.));
+        g.rect_filled(pill, CornerRadius::same(9), bg);
+        g.galley(pill.center() - galley.size() / 2., galley, Color32::BLACK);
     }
 
     let clicked = resp.clicked();

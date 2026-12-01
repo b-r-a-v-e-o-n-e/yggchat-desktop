@@ -28,19 +28,19 @@ const fn rgb(c: u32) -> Color32 {
 pub fn palette(dark: bool) -> Palette {
     let pick = |d: u32, l: u32| rgb(if dark { d } else { l });
     Palette {
-        toolbar: pick(0x162032, 0x27496D),
-        list_bg: pick(0x121212, 0xFFFFFF),
-        divider: pick(0x222222, 0xF2F2F2),
-        canvas: pick(0x05070A, 0xF4F6F8),
-        bubble_out: pick(0x305090, 0xA0C0FF),
-        bubble_in: pick(0x303030, 0xFFFFFF),
-        field: pick(0x202A39, 0xE8EEF5),
-        accent: rgb(0x49C29C),
-        text: pick(0xFFFFFF, 0x000000),
-        text_dim: pick(0xA0A0A0, 0x606060),
-        danger: rgb(0xF44336),
-        file_icon: pick(0x404040, 0xE0E0E0),
-        selected: pick(0x223047, 0xDCE7F3),
+        toolbar: pick(0x0F1A2B, 0x21324A),
+        list_bg: pick(0x101826, 0xF4F7FB),
+        divider: pick(0x233148, 0xD8E0EC),
+        canvas: pick(0x0C1421, 0xEEF3F9),
+        bubble_out: pick(0x2D4D82, 0xD7E8FF),
+        bubble_in: pick(0x162235, 0xFFFFFF),
+        field: pick(0x1A2940, 0xECF2F9),
+        accent: rgb(0x2EC4A5),
+        text: pick(0xFFFFFF, 0x101828),
+        text_dim: pick(0x9AA8BB, 0x6F7D90),
+        danger: rgb(0xE5484D),
+        file_icon: pick(0x314158, 0xE0E8F2),
+        selected: pick(0x21324A, 0xDCE7F3),
     }
 }
 
@@ -117,7 +117,7 @@ pub fn install(ctx: &Context) {
         v.panel_fill = p.list_bg;
         v.window_fill = p.list_bg;
         v.selection.bg_fill = p.accent;
-        let r = CornerRadius::same(12);
+        let r = CornerRadius::same(16);
         v.window_corner_radius = r;
         v.menu_corner_radius = r;
         for w in [
@@ -144,18 +144,18 @@ mod tests {
         assert_eq!(ctx.style_of(Theme::Dark).visuals.selection.bg_fill, palette(true).accent);
         assert_eq!(ctx.style_of(Theme::Light).visuals.panel_fill, palette(false).list_bg);
         let v = &ctx.style_of(Theme::Light).visuals;
-        let r = CornerRadius::same(12);
-        assert_eq!((v.widgets.inactive.corner_radius, v.window_corner_radius, v.menu_corner_radius), (r, r, r), "rounded shell");
+        let r = CornerRadius::same(16);
+        assert_eq!((v.widgets.inactive.corner_radius, v.window_corner_radius, v.menu_corner_radius), (r, r, r), "half egui's 6");
     }
     #[test]
     fn palette_matches_spec() {
         let d = palette(true);
         let l = palette(false);
-        assert_eq!(d.bubble_out, Color32::from_rgb(0x30, 0x50, 0x90));
-        assert_eq!(l.bubble_out, Color32::from_rgb(0xA0, 0xC0, 0xFF));
-        assert_eq!(d.canvas, Color32::from_rgb(0x05, 0x07, 0x0A));
-        assert_eq!(l.canvas, Color32::from_rgb(0xF4, 0xF6, 0xF8));
+        assert_eq!(d.bubble_out, Color32::from_rgb(0x2D, 0x4D, 0x82));
+        assert_eq!(l.bubble_out, Color32::from_rgb(0xD7, 0xE8, 0xFF));
+        assert_eq!(d.canvas, Color32::from_rgb(0x0C, 0x14, 0x21));
+        assert_eq!(l.canvas, Color32::from_rgb(0xEE, 0xF3, 0xF9));
         assert_ne!(d.toolbar, l.toolbar);
-        assert_eq!(d.accent, Color32::from_rgb(0x49, 0xC2, 0x9C));
+        assert_eq!(d.accent, Color32::from_rgb(0x2E, 0xC4, 0xA5));
     }
 }
