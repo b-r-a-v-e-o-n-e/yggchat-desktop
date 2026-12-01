@@ -24,9 +24,12 @@ const IMAGE_SIZES: [Key; 4] = [Key::ImageSizeNoResize, Key::ImageSize4k, Key::Im
 const VOICE: [(u32, Key); 3] = [(32000, Key::VoiceQuality32), (64000, Key::VoiceQuality64), (128000, Key::VoiceQuality128)];
 
 const FONT_NAMES: [Key; 5] = [Key::FontVerySmall, Key::FontSmall, Key::FontMedium, Key::FontLarge, Key::FontVeryLarge];
-const WALLPAPERS: [(&str, &str); 5] = [("classic", "Classic"), ("dots", "Soft dots"), ("grid", "Fine grid"), ("aurora", "Aurora"), ("waves", "Waves")];
+const WALLPAPERS: [(&str, &str); 6] = [("classic", "Classic"), ("doodles", "Doodles"), ("dots", "Soft dots"), ("grid", "Fine grid"), ("aurora", "Aurora"), ("waves", "Waves")];
 
-const SITE: &str = "https://mimir.im";
+const SITE: &str = "https://github.com/b-r-a-v-e-o-n-e";
+const ANDROID_REPO: &str = "https://github.com/b-r-a-v-e-o-n-e/MimirForAndroid";
+const DESKTOP_REPO: &str = "https://github.com/b-r-a-v-e-o-n-e/mimir-desktop";
+const RELEASES: &str = "https://github.com/b-r-a-v-e-o-n-e/mimir-desktop/releases";
 
 fn pal(ui: &egui::Ui) -> crate::ui::theme::Palette {
     palette(ui.visuals().dark_mode)
@@ -148,7 +151,17 @@ pub fn appearance(app: &mut MimirDesktop, ui: &mut egui::Ui) {
     let mut dark = app.settings.dark;
     ui.horizontal(|ui| {
         for (v, k) in [(None, Key::ThemeSystem), (Some(false), Key::ThemeLight), (Some(true), Key::ThemeDark)] {
-            ui.radio_value(&mut dark, v, tr(lang, k));
+            let sample = palette(v.unwrap_or(ui.visuals().dark_mode));
+            ui.vertical(|ui| {
+                let (r, resp) = ui.allocate_exact_size(vec2(86., 66.), Sense::click());
+                resp.widget_info(|| WidgetInfo::selected(Role::Button, true, dark == v, format!("Theme preview: {}", tr(lang, k))));
+                ui.painter().rect_filled(r, 8, sample.canvas);
+                ui.painter().rect_filled(Rect::from_min_size(r.min + vec2(8., 10.), vec2(43., 15.)), 5, sample.bubble_in);
+                ui.painter().rect_filled(Rect::from_min_size(r.min + vec2(32., 32.), vec2(46., 15.)), 5, sample.bubble_out);
+                ui.painter().rect_stroke(r, 8, Stroke::new(if dark == v { 2. } else { 1. }, if dark == v { p.accent } else { p.divider }), egui::StrokeKind::Inside);
+                if resp.clicked() { dark = v; }
+                ui.radio_value(&mut dark, v, tr(lang, k));
+            });
         }
     });
     ui.separator();
@@ -161,15 +174,20 @@ pub fn appearance(app: &mut MimirDesktop, ui: &mut egui::Ui) {
         }
     });
     ui.separator();
-    ui.label(RichText::new("CHAT BACKGROUND").size(14.).color(p.text));
+    ui.label(RichText::new("Chat wallpaper").size(15.).color(p.accent));
     ui.label(RichText::new("Choose a wallpaper for the conversation area.").size(12.).color(p.text_dim));
     let mut wallpaper = app.settings.wallpaper.clone();
     ui.horizontal_wrapped(|ui| {
         for (value, label) in WALLPAPERS {
             let selected = wallpaper == value;
-            if ui.add(Button::new(label).fill(if selected { p.accent.gamma_multiply(0.18) } else { p.field }).stroke(Stroke::new(if selected { 2. } else { 1. }, if selected { p.accent } else { p.divider }))).clicked() {
-                wallpaper = value.to_string();
-            }
+            ui.vertical(|ui| {
+                let (r, resp) = ui.allocate_exact_size(vec2(86., 56.), Sense::click());
+                resp.widget_info(|| WidgetInfo::selected(Role::Button, true, selected, label));
+                crate::ui::chat_view::paint_wallpaper(ui, r, &p, value);
+                ui.painter().rect_stroke(r, 5, Stroke::new(if selected { 2. } else { 1. }, if selected { p.accent } else { p.divider }), egui::StrokeKind::Inside);
+                if resp.clicked() { wallpaper = value.to_string(); }
+                ui.label(RichText::new(label).size(12.).color(if selected { p.accent } else { p.text_dim }));
+            });
         }
     });
     if dark != app.settings.dark {
@@ -196,15 +214,21 @@ pub fn about(app: &mut MimirDesktop, ui: &mut egui::Ui) {
     ui.vertical_centered(|ui| {
         welcome::rune(ui, &p);
         ui.add_space(8.);
-        ui.label(RichText::new("Mimir Desktop").size(18.).family(FontFamily::Name("bold".into())).color(p.text));
+        ui.label(RichText::new("YggChat Desktop").size(18.).family(FontFamily::Name("bold".into())).color(p.text));
         // ponytail: the core (mimir crate) exposes no version, so only ours is shown.
         ui.label(RichText::new(trf(lang, Key::AboutVersion, &[env!("CARGO_PKG_VERSION")])).size(14.).color(p.text));
+        ui.label(RichText::new("Community builds by b-r-a-v-e-o-n-e").size(12.).color(p.text_dim));
+        ui.label(RichText::new("Based on the open-source Mimir project").size(12.).color(p.text_dim));
     });
     ui.add_space(16.);
     ui.label(RichText::new(tr(lang, Key::Links)).size(14.).family(FontFamily::Name("bold".into())).color(p.text));
-    if ui.add_sized([180., 36.], Button::new("mimir.im").fill(p.field)).on_hover_text(SITE).clicked() {
-        ui.ctx().open_url(OpenUrl::new_tab(SITE));
-    }
+    ui.horizontal_wrapped(|ui| {
+        for (label, url) in [("GitHub profile", SITE), ("Android repo", ANDROID_REPO), ("Desktop repo", DESKTOP_REPO), ("Releases", RELEASES)] {
+            if ui.add_sized([150., 36.], Button::new(label).fill(p.field)).on_hover_text(url).clicked() {
+                ui.ctx().open_url(OpenUrl::new_tab(url));
+            }
+        }
+    });
     ui.add_space(16.);
     updates(app, ui, &p);
 }

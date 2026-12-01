@@ -14,7 +14,7 @@ use std::{sync::{atomic::{AtomicU64, AtomicUsize, Ordering}, mpsc::Sender}, time
 const ALERT: &[u8] = include_bytes!("../../assets/sounds/message_alert.wav");
 
 /// Our Windows AppUserModelID (`platform::register_app_id` gives it the name «Mimir» and the icon).
-pub const APP_ID: &str = "Mimir.Desktop";
+pub const APP_ID: &str = "YggChat.Desktop";
 
 /// A burst of notices (a reconnect delivering queued messages) plays the alert once.
 const ALERT_GAP_MS: u64 = 1500;
@@ -120,7 +120,7 @@ fn claim_waiter(waiting: &AtomicUsize) -> bool {
 pub fn show(title: String, body: String, alert: bool, lang: Lang, tx: Sender<Event>, ctx: egui::Context) {
     std::thread::spawn(move || {
         let mut n = notify_rust::Notification::new();
-        n.appname("Mimir").summary(&title).body(&body);
+        n.appname("YggChat").summary(&title).body(&body);
         #[cfg(windows)]
         n.app_id(APP_ID);
         // XDG servers report a body click only for a notification with a "default" action; some show it as a button.

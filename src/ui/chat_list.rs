@@ -13,7 +13,7 @@ use std::{collections::HashSet, path::Path};
 use time::{OffsetDateTime, UtcOffset};
 
 /// A 48 px avatar with 8 px above and below.
-const ROW_H: f32 = 76.;
+const ROW_H: f32 = 66.;
 const RIGHT_W: f32 = 58.;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -70,20 +70,20 @@ fn row(
     }
     let dark = ui.visuals().dark_mode;
     let g = ui.painter();
-    let card = rect.shrink2(vec2(6., 4.));
+    let card = rect.shrink2(vec2(2., 1.));
     let fill = if selected { p.selected } else if resp.hovered() { p.field } else { p.list_bg };
-    g.rect_filled(card, CornerRadius::same(18), fill);
+    g.rect_filled(card, CornerRadius::same(8), fill);
     if selected {
-        g.rect_filled(Rect::from_min_max(card.min, pos2(card.min.x + 4., card.max.y)), CornerRadius::same(18), p.accent);
+        g.rect_filled(Rect::from_min_max(card.min, pos2(card.min.x + 4., card.max.y)), CornerRadius::same(2), p.accent);
     }
 
-    let av = Rect::from_min_size(card.min + vec2(12., 10.), vec2(48., 48.));
+    let av = Rect::from_min_size(card.min + vec2(12., 8.), vec2(48., 48.));
     let path = resolve(data_dir, &r.avatar);
     match r.key {
         ChatKey::SAVED => paint_saved(g, av, p.accent),
         // Android getAvatarColor(chatId.toString().toByteArray()).
-        ChatKey::Group(id) => avatar::paint(ui, thumbs, av, path.as_deref(), avatar_seed_color(id.to_string().as_bytes(), dark), 3.),
-        ChatKey::Contact(_) => avatar::paint(ui, thumbs, av, path.as_deref(), avatar_color(&r.pubkey), 3.),
+        ChatKey::Group(id) => avatar::paint(ui, thumbs, av, path.as_deref(), avatar_seed_color(id.to_string().as_bytes(), dark), 24.),
+        ChatKey::Contact(_) => avatar::paint(ui, thumbs, av, path.as_deref(), avatar_color(&r.pubkey), 24.),
     }
     if matches!(r.key, ChatKey::Contact(id) if id != crate::model::chat_list::SAVED_ID) {
         let dot = Rect::from_center_size(pos2(av.right() - 4., av.bottom() - 4.), vec2(11., 11.));
@@ -107,14 +107,14 @@ fn row(
         paint_muted_bell(&tg, pos2(name.right() + 5., name.center().y - 6.), 12., p.text_dim);
     }
     let preview = r.preview.lines().next().unwrap_or_default();
-    tg.text(pos2(text_x, card.top() + 38.), Align2::LEFT_TOP, preview, FontId::proportional(12.5), p.text_dim);
+    tg.text(pos2(text_x, card.top() + 35.), Align2::LEFT_TOP, preview, FontId::proportional(12.5), p.text_dim);
 
     g.text(pos2(card.right() - 12., card.top() + 14.), Align2::RIGHT_TOP, fmt_time(r.time, OffsetDateTime::now_utc().unix_timestamp() * 1000), FontId::proportional(11.5), p.text_dim);
     if let Some(text) = badge(r) {
         let bg = if matches!(r.request, Request::Pending | Request::Declined) { p.accent } else { p.accent.gamma_multiply(0.9) };
         let galley = g.layout_no_wrap(text, FontId::proportional(10.5), Color32::BLACK);
         let w = (galley.size().x + 12.).max(20.);
-        let pill = Rect::from_min_size(pos2(card.right() - 12. - w, card.top() + 39.), vec2(w, 18.));
+        let pill = Rect::from_min_size(pos2(card.right() - 12. - w, card.top() + 35.), vec2(w, 18.));
         g.rect_filled(pill, CornerRadius::same(9), bg);
         g.galley(pill.center() - galley.size() / 2., galley, Color32::BLACK);
     }
@@ -123,11 +123,11 @@ fn row(
     if let ChatKey::Contact(id) = r.key {
         if id != crate::model::chat_list::SAVED_ID {
             resp.context_menu(|ui| {
-                if ui.button(tr(lang, Key::ClearHistory)).clicked() {
+                if crate::ui::theme::menu_row(ui, p, eframe::egui::include_image!("../../assets/icons/delete-outline.svg"), tr(lang, Key::ClearHistory), false) {
                     *action = Some(ListAction::ClearHistory(id));
                     ui.close();
                 }
-                if ui.button(tr(lang, Key::RemoveContact)).clicked() {
+                if crate::ui::theme::menu_row(ui, p, eframe::egui::include_image!("../../assets/icons/account-circle-outline.svg"), tr(lang, Key::RemoveContact), true) {
                     *action = Some(ListAction::RemoveContact(id));
                     ui.close();
                 }

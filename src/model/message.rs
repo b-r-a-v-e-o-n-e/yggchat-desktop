@@ -111,6 +111,6 @@ mod tests {
         let v = MsgBody::Voice(AttachmentMeta { name: "x".into(), size: 1, ..Default::default() });
         assert_eq!(preview(&v, Lang::Ru), "🎤 Голосовое сообщение");
         assert_eq!(preview(&MsgBody::Text("t".into()), Lang::En), "t");
-        assert_eq!(preview(&MsgBody::Unsupported, Lang::En), "📦 Unsupported message — update Mimir");
+        assert_eq!(preview(&MsgBody::Unsupported, Lang::En), "📦 Unsupported message — update YggChat");
     }
 }

@@ -120,13 +120,14 @@ pub fn show(app: &mut MimirDesktop, ctx: &egui::Context) {
         ui.vertical_centered(|ui| {
             // 128 px, corner 8; the placeholder is Android's white-to-grey button_rounded_white.
             let path = resolve(&app.paths.core_dir, &p.avatar);
-            if pick_button(ui, &mut app.state.thumbs, &p.pick, path.as_deref(), Color32::from_gray(0xC8), 128., tr(lang, Key::ChangeAvatar)) {
+            if pick_button(ui, &mut app.state.thumbs, &p.pick, path.as_deref(), pal.accent, 128., tr(lang, Key::ChangeAvatar)) {
                 p.pick.start(ui.ctx(), tr(lang, Key::Image), ACCOUNT_MAX);
             }
             if let Some(e) = &p.avatar_error {
                 ui.colored_label(pal.danger, e);
             }
         });
+        ui.add_space(12.);
         let l = field_label(ui, &pal, tr(lang, Key::MyName));
         ui.add(TextEdit::singleline(&mut p.name).hint_text(tr(lang, Key::NameHint)).desired_width(f32::INFINITY)).labelled_by(l.id);
         let l = field_label(ui, &pal, tr(lang, Key::Description));
@@ -136,10 +137,10 @@ pub fn show(app: &mut MimirDesktop, ctx: &egui::Context) {
         let (a, b) = key.split_at(key.len() / 2);
         ui.label(RichText::new(format!("{a}\n{b}")).font(FontId::monospace(14.)));
         field_label(ui, &pal, tr(lang, Key::ShareContact));
-        let w = ui.available_width();
-        copy_id = ui.add_sized([w, 34.], primary_button(&pal, tr(lang, Key::CopyId))).clicked();
-        copy_link = ui.add_sized([w, 34.], Button::new(tr(lang, Key::CopyLink)).fill(pal.field)).clicked();
-        show_qr = ui.add_sized([w, 34.], Button::new(tr(lang, Key::ShowQr)).fill(pal.field)).clicked();
+        use crate::ui::theme::menu_row;
+        copy_id = menu_row(ui, &pal, egui::include_image!("../../assets/icons/content-copy.svg"), tr(lang, Key::CopyId), false);
+        copy_link = menu_row(ui, &pal, egui::include_image!("../../assets/icons/content-copy.svg"), tr(lang, Key::CopyLink), false);
+        show_qr = menu_row(ui, &pal, egui::include_image!("../../assets/icons/qr-outline.svg"), tr(lang, Key::ShowQr), false);
         ui.add_space(8.);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             done = ui.button(tr(lang, Key::Close)).clicked();

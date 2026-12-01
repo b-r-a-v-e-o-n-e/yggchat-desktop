@@ -102,7 +102,7 @@ pub fn register_app_id(root: &std::path::Path) {
         return;
     }
     let key = format!(r"HKCU\Software\Classes\AppUserModelId\{}", notify::APP_ID);
-    let _ = reg_add(&key, Some("DisplayName"), "Mimir") && reg_add(&key, Some("IconUri"), &png.display().to_string());
+    let _ = reg_add(&key, Some("DisplayName"), "YggChat") && reg_add(&key, Some("IconUri"), &png.display().to_string());
 }
 
 #[cfg(not(windows))]
@@ -113,7 +113,7 @@ pub fn register_app_id(_root: &std::path::Path) {}
 #[cfg(any(test, target_os = "linux"))]
 fn desktop_entry(exe: &std::path::Path, icon: &std::path::Path) -> String {
     format!(
-        "[Desktop Entry]\nType=Application\nName=Mimir\nExec=\"{}\" %u\nIcon={}\nTerminal=false\nCategories=Network;InstantMessaging;\nMimeType=x-scheme-handler/mimir;\n",
+        "[Desktop Entry]\nType=Application\nName=YggChat\nExec=\"{}\" %u\nIcon={}\nTerminal=false\nCategories=Network;InstantMessaging;\nMimeType=x-scheme-handler/mimir;\n",
         exe.display(),
         icon.display()
     )
@@ -195,7 +195,7 @@ mod tests {
         let entry = desktop_entry(std::path::Path::new("/home/u/mimir/mimir-desktop"), std::path::Path::new("/home/u/.local/share/icons/mimir-desktop.png"));
         assert_eq!(
             entry,
-            "[Desktop Entry]\nType=Application\nName=Mimir\nExec=\"/home/u/mimir/mimir-desktop\" %u\nIcon=/home/u/.local/share/icons/mimir-desktop.png\nTerminal=false\nCategories=Network;InstantMessaging;\nMimeType=x-scheme-handler/mimir;\n"
+            "[Desktop Entry]\nType=Application\nName=YggChat\nExec=\"/home/u/mimir/mimir-desktop\" %u\nIcon=/home/u/.local/share/icons/mimir-desktop.png\nTerminal=false\nCategories=Network;InstantMessaging;\nMimeType=x-scheme-handler/mimir;\n"
         );
     }
 

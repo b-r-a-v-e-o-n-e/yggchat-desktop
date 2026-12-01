@@ -28,19 +28,19 @@ const fn rgb(c: u32) -> Color32 {
 pub fn palette(dark: bool) -> Palette {
     let pick = |d: u32, l: u32| rgb(if dark { d } else { l });
     Palette {
-        toolbar: pick(0x0F1A2B, 0x21324A),
-        list_bg: pick(0x101826, 0xF4F7FB),
-        divider: pick(0x233148, 0xD8E0EC),
-        canvas: pick(0x0C1421, 0xEEF3F9),
-        bubble_out: pick(0x2D4D82, 0xD7E8FF),
-        bubble_in: pick(0x162235, 0xFFFFFF),
-        field: pick(0x1A2940, 0xECF2F9),
-        accent: rgb(0x2EC4A5),
+        toolbar: pick(0x17212B, 0x397CA8),
+        list_bg: pick(0x17212B, 0xFFFFFF),
+        divider: pick(0x243342, 0xE3E9EE),
+        canvas: pick(0x0E1621, 0xE3EDF5),
+        bubble_out: pick(0x2B5278, 0xD8EEFF),
+        bubble_in: pick(0x182533, 0xFFFFFF),
+        field: pick(0x202B36, 0xF0F4F8),
+        accent: rgb(0x64B5F6),
         text: pick(0xFFFFFF, 0x101828),
-        text_dim: pick(0x9AA8BB, 0x6F7D90),
+        text_dim: pick(0x9BAEBD, 0x5E7184),
         danger: rgb(0xE5484D),
-        file_icon: pick(0x314158, 0xE0E8F2),
-        selected: pick(0x21324A, 0xDCE7F3),
+        file_icon: pick(0x314864, 0xE2ECF8),
+        selected: pick(0x2B4862, 0xDCEFFF),
     }
 }
 
@@ -83,12 +83,24 @@ pub fn click_row<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> 
 
 /// Filled with the theme accent, like the welcome «Начать».
 pub fn primary_button(p: &Palette, text: &str) -> Button<'static> {
-    Button::new(RichText::new(text.to_owned()).color(Color32::BLACK)).fill(p.accent)
+    Button::new(RichText::new(text.to_owned()).color(Color32::from_rgb(15, 33, 48))).fill(p.accent)
 }
 
 /// `primary_button` for destructive confirms: red fill, white text. Dismiss buttons stay plain `Button`s.
 pub fn danger_button(p: &Palette, text: &str) -> Button<'static> {
     Button::new(RichText::new(text.to_owned()).color(Color32::WHITE)).fill(p.danger)
+}
+
+/// Full-width menu row with a real SVG icon and accessible label.
+pub fn menu_row(ui: &mut egui::Ui, p: &Palette, icon: egui::ImageSource<'static>, text: &str, danger: bool) -> bool {
+    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width().max(190.), 38.), Sense::click());
+    resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, text));
+    if resp.hovered() { ui.painter().rect_filled(rect, 7, p.field); }
+    let c = if danger { p.danger } else { p.text };
+    egui::Image::new(icon).tint(c).paint_at(ui, egui::Rect::from_center_size(rect.left_center() + vec2(20., 0.), vec2(21., 21.)));
+    ui.painter().text(rect.left_center() + vec2(43., 0.), egui::Align2::LEFT_CENTER, text, egui::FontId::proportional(14.), c);
+    let clicked = resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked();
+    clicked
 }
 
 pub fn install(ctx: &Context) {
@@ -117,7 +129,12 @@ pub fn install(ctx: &Context) {
         v.panel_fill = p.list_bg;
         v.window_fill = p.list_bg;
         v.selection.bg_fill = p.accent;
-        let r = CornerRadius::same(16);
+        v.extreme_bg_color = p.field;
+        v.widgets.inactive.bg_fill = p.field;
+        v.widgets.hovered.bg_fill = p.selected;
+        v.widgets.active.bg_fill = p.selected;
+        v.widgets.open.bg_fill = p.field;
+        let r = CornerRadius::same(10);
         v.window_corner_radius = r;
         v.menu_corner_radius = r;
         for w in [
@@ -144,18 +161,18 @@ mod tests {
         assert_eq!(ctx.style_of(Theme::Dark).visuals.selection.bg_fill, palette(true).accent);
         assert_eq!(ctx.style_of(Theme::Light).visuals.panel_fill, palette(false).list_bg);
         let v = &ctx.style_of(Theme::Light).visuals;
-        let r = CornerRadius::same(16);
+        let r = CornerRadius::same(10);
         assert_eq!((v.widgets.inactive.corner_radius, v.window_corner_radius, v.menu_corner_radius), (r, r, r), "consistent rounded corners");
     }
     #[test]
     fn palette_matches_spec() {
         let d = palette(true);
         let l = palette(false);
-        assert_eq!(d.bubble_out, Color32::from_rgb(0x2D, 0x4D, 0x82));
-        assert_eq!(l.bubble_out, Color32::from_rgb(0xD7, 0xE8, 0xFF));
-        assert_eq!(d.canvas, Color32::from_rgb(0x0C, 0x14, 0x21));
-        assert_eq!(l.canvas, Color32::from_rgb(0xEE, 0xF3, 0xF9));
+        assert_eq!(d.bubble_out, Color32::from_rgb(0x2B, 0x52, 0x78));
+        assert_eq!(l.bubble_out, Color32::from_rgb(0xD8, 0xEE, 0xFF));
+        assert_eq!(d.canvas, Color32::from_rgb(0x0E, 0x16, 0x21));
+        assert_eq!(l.canvas, Color32::from_rgb(0xE3, 0xED, 0xF5));
         assert_ne!(d.toolbar, l.toolbar);
-        assert_eq!(d.accent, Color32::from_rgb(0x2E, 0xC4, 0xA5));
+        assert_eq!(d.accent, Color32::from_rgb(0x64, 0xB5, 0xF6));
     }
 }

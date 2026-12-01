@@ -21,10 +21,10 @@ fn main() -> eframe::Result {
         platform::update::remove_old();
     });
     eframe::run_native(
-        "Mimir",
+        "YggChat",
         eframe::NativeOptions {
             viewport: ViewportBuilder::default()
-                .with_title("Mimir")
+                .with_title("YggChat")
                 .with_inner_size([1100., 720.])
                 .with_min_inner_size([720., 480.])
                 .with_drag_and_drop(true)

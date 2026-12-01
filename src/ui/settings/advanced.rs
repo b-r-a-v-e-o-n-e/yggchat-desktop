@@ -532,11 +532,11 @@ mod tests {
     fn exit_asks_then_closes() {
         let mut h = opened();
         click(&mut h, "Закрыть Мимир");
-        assert!(h.query_by_label("Закрыть Мимир?").is_some());
+        assert!(h.query_by_label("Закрыть YggChat?").is_some());
         assert!(!closed(&h));
         h.get_by_label("Отмена").click();
         h.run();
-        assert!(h.query_by_label("Закрыть Мимир?").is_none() && !closed(&h), "cancel keeps the app");
+        assert!(h.query_by_label("Закрыть YggChat?").is_none() && !closed(&h), "cancel keeps the app");
         click(&mut h, "Закрыть Мимир");
         h.get_by_label("OK").click();
         h.step();

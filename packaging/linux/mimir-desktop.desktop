@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Mimir
+Name=YggChat
 Comment=P2P messenger over Yggdrasil
 Exec=mimir-desktop %u
 Icon=mimir-desktop

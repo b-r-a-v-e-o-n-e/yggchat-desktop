@@ -180,28 +180,20 @@ pub fn contents(app: &mut MimirDesktop, ui: &mut Ui, p: &Palette) {
     let (mimir_link, web_link) = (contact_link(&pubkey, &name), format!("https://go.mimir.im/u/{hex}"));
     let (mut picked, mut close, mut show_qr, mut copy) = (None, false, false, None);
     let path = app.state.chats.iter().find(|r| r.key == ChatKey::Contact(id)).and_then(|r| crate::media::avatar::resolve(&app.paths.core_dir, &r.avatar));
+    let online = app.state.online.contains(&pubkey);
+    let mut call = false;
     let thumbs = &mut app.state.thumbs;
     let close_clicked = panel_frame(ui, p, lang, |ui| {
         ui.vertical_centered(|ui| {
             // 128 px, corner 8, in contact info.
-            avatar::show(ui, thumbs, path.as_deref(), avatar_color(&pubkey), 128., 4.);
-            ui.label(RichText::new(&name).font(FontId::new(15., FontFamily::Name("bold".into()))).color(p.text));
+            avatar::show(ui, thumbs, path.as_deref(), avatar_color(&pubkey), 96., 48.);
+            ui.label(RichText::new(&name).font(FontId::new(16., FontFamily::Name("bold".into()))).color(p.text));
+            ui.label(RichText::new(if online { tr(lang, Key::Online) } else { "Offline" }).color(if online { p.accent } else { p.text_dim }).size(12.));
         });
-        let w = ui.available_width();
-        let actions = [
-            (None, tr(lang, Key::MessageAction)),
-            (Some(Act::Mute), tr(lang, if muted { Key::Unmute } else { Key::Mute })),
-            (Some(Act::Block), tr(lang, if blocked { Key::Unblock } else { Key::Block })),
-        ];
-        for (a, label) in actions {
-            if ui.add_sized([w, 28.], Button::new(label)).clicked() {
-                match a {
-                    Some(a) => picked = Some(a),
-                    // ponytail: "Message" has no other job while the chat is already open; it only closes the panel.
-                    None => close = true,
-                }
-            }
-        }
+        use crate::ui::theme::menu_row;
+        if menu_row(ui, p, egui::include_image!("../../assets/icons/email-plus-outline.svg"), tr(lang, Key::MessageAction), false) { close = true; }
+        if menu_row(ui, p, egui::include_image!("../../assets/icons/bell-outline.svg"), tr(lang, if muted { Key::Unmute } else { Key::Mute }), false) { picked = Some(Act::Mute); }
+        if menu_row(ui, p, egui::include_image!("../../assets/icons/phone-outline.svg"), tr(lang, Key::Call), false) { call = true; }
         ui.separator();
         if row(ui, p, tr(lang, Key::PublicKey), &hex, &[tr(lang, Key::Copy)]).is_some() {
             copy = Some(hex.clone());
@@ -214,8 +206,14 @@ pub fn contents(app: &mut MimirDesktop, ui: &mut Ui, p: &Palette) {
         if row(ui, p, tr(lang, Key::WebLink), &web_link, &[tr(lang, Key::Copy)]).is_some() {
             copy = Some(web_link.clone());
         }
+        ui.separator();
+        if menu_row(ui, p, egui::include_image!("../../assets/icons/edit-outline.svg"), tr(lang, Key::Rename), false) { picked = Some(Act::Rename); }
+        if menu_row(ui, p, egui::include_image!("../../assets/icons/delete-outline.svg"), tr(lang, Key::ClearHistory), true) { picked = Some(Act::Clear); }
+        if menu_row(ui, p, egui::include_image!("../../assets/icons/account-circle-outline.svg"), tr(lang, Key::RemoveContact), true) { picked = Some(Act::Remove); }
+        if menu_row(ui, p, egui::include_image!("../../assets/icons/lock-outline.svg"), tr(lang, if blocked { Key::Unblock } else { Key::Block }), true) { picked = Some(Act::Block); }
     });
     close |= close_clicked;
+    if call { crate::ui::call::start(app, pubkey.clone()); }
     if let Some(t) = copy {
         ui.ctx().copy_text(t);
     }

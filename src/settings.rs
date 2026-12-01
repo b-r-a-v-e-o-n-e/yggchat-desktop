@@ -109,7 +109,7 @@ impl Default for Settings {
             android_extra: vec![],
             check_updates: true,
             composer_recent: Vec::new(),
-            wallpaper: "classic".into(),
+            wallpaper: "doodles".into(),
         }
     }
 }

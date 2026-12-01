@@ -139,7 +139,7 @@ pub fn show(app: &mut MimirDesktop, ui: &mut Ui, p: &Palette) {
     if std::mem::take(&mut app.state.composer.want_focus) {
         ctx.memory_mut(|m| m.request_focus(id));
     }
-    let mut pick = false;
+    let mut pick = None;
     let bar = Frame::NONE.fill(p.list_bg).inner_margin(egui::Margin::symmetric(12, 6)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         if let Some((_, preview)) = &app.state.reply_to {
@@ -197,7 +197,10 @@ pub fn show(app: &mut MimirDesktop, ui: &mut Ui, p: &Palette) {
         }
         ui.horizontal(|ui| {
             pick = attach_panel::clip_button(ui, BUTTON, tr(lang, K::SendFile), started, p);
-            if ui.add_sized(vec2(BUTTON, BUTTON), Button::new("☺")).on_hover_text("Emoji").clicked() {
+            let (emoji_rect, emoji_resp) = ui.allocate_exact_size(vec2(BUTTON, BUTTON), Sense::click());
+            emoji_resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, "Emoji"));
+            egui::Image::new(egui::include_image!("../../assets/icons/smile-outline.svg")).tint(if emoji_resp.hovered() { p.accent } else { p.text_dim }).paint_at(ui, egui::Rect::from_center_size(emoji_rect.center(), vec2(23.,23.)));
+            if emoji_resp.on_hover_text("Emoji").clicked() {
                 app.state.composer.emoji_open = !app.state.composer.emoji_open;
                 submit = false;
             }
@@ -240,8 +243,8 @@ pub fn show(app: &mut MimirDesktop, ui: &mut Ui, p: &Palette) {
     if ctx.input(|i| !i.raw.hovered_files.is_empty()) {
         ui.painter().rect_stroke(bar.response.rect, 0, Stroke::new(2., p.accent), egui::StrokeKind::Inside);
     }
-    if pick {
-        attach_panel::pick(app, &ctx);
+    if let Some(kind) = pick {
+        attach_panel::pick(app, &ctx, kind);
     }
     app.state.composer.focused = ctx.memory(|m| m.has_focus(id));
     if submit {
@@ -726,6 +729,8 @@ m")] {
         std::fs::write(&src, b"%PDF-1.4").unwrap();
         crate::ui::attach_panel::set_picked(vec![src.clone()]);
         h.get_by_label("Файл").click();
+        h.run_steps(3);
+        h.get_by_label("Document").click();
         h.run_steps(3);
         wait_staged(&mut h);
         let s = h.state().state.composer.attachment.clone().unwrap();

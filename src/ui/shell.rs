@@ -118,7 +118,7 @@ fn toolbar(app: &mut MimirDesktop, ui: &mut Ui, p: &Palette) {
                 Some(path) => {
                     let (rect, resp) = ui.allocate_exact_size(vec2(32., 32.), Sense::click());
                     resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, tr(lang, Key::Profile)));
-                    crate::ui::avatar::paint(ui, &mut app.state.thumbs, rect, Some(&path), p.accent, 3.);
+                    crate::ui::avatar::paint(ui, &mut app.state.thumbs, rect, Some(&path), p.accent, 16.);
                     resp.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(tr(lang, Key::Profile))
                 }
                 None => icon_button(ui, Icon::Profile, tr(lang, Key::Profile)),
@@ -128,7 +128,7 @@ fn toolbar(app: &mut MimirDesktop, ui: &mut Ui, p: &Palette) {
             }
             // Android's toolbar title starts at contentInsetStartWithNavigation (72dp) from the edge; the frame adds 8.
             ui.add_space((ui.max_rect().left() + 36. - ui.cursor().left() - ui.spacing().item_spacing.x).max(0.));
-            ui.label(RichText::new("Mimir").size(16.).color(Color32::WHITE));
+            ui.label(RichText::new("YggChat").size(14.).color(Color32::WHITE));
             let n = &app.state.net;
             ui.add_space(6.);
             for (i, d) in [n.ygg, n.tracker, n.mediator].into_iter().enumerate() {
@@ -141,12 +141,22 @@ fn toolbar(app: &mut MimirDesktop, ui: &mut Ui, p: &Palette) {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let more = icon_button(ui, Icon::More, tr(lang, Key::MainMenu));
                 egui::Popup::menu(&more).show(|ui| {
-                    ui.set_min_width(170.);
-                    if ui.button(tr(lang, Key::Settings)).clicked() {
-                        settings::open(app);
-                    }
-                    if ui.button(tr(lang, Key::Mediators)).clicked() {
-                        mediators::open(app);
+                    ui.set_min_width(238.);
+                    use crate::ui::theme::menu_row;
+                    if menu_row(ui, p, egui::include_image!("../../assets/icons/account-circle-outline.svg"), tr(lang, Key::Profile), false) { app.state.show_profile = true; ui.close(); }
+                    if menu_row(ui, p, egui::include_image!("../../assets/icons/account-plus-outline.svg"), tr(lang, Key::AddContact), false) { app.state.show_add_contact = true; ui.close(); }
+                    if menu_row(ui, p, egui::include_image!("../../assets/icons/account-multiple-outline.svg"), tr(lang, Key::CreateGroup), false) { new_group::open(app, false); ui.close(); }
+                    if menu_row(ui, p, egui::include_image!("../../assets/icons/email-plus-outline.svg"), tr(lang, Key::CreateChannel), false) { new_group::open(app, true); ui.close(); }
+                    if menu_row(ui, p, egui::include_image!("../../assets/icons/bookmark-outline.svg"), tr(lang, Key::SavedMessages), false) { app.state.selected = Some(crate::model::chat_key::ChatKey::SAVED); ui.close(); }
+                    ui.separator();
+                    if menu_row(ui, p, egui::include_image!("../../assets/icons/tune.svg"), tr(lang, Key::Settings), false) { settings::open(app); ui.close(); }
+                    if menu_row(ui, p, egui::include_image!("../../assets/icons/account-multiple-plus-outline.svg"), tr(lang, Key::Mediators), false) { mediators::open(app); ui.close(); }
+                    let mut dark = ui.visuals().dark_mode;
+                    if ui.checkbox(&mut dark, "Night mode").changed() {
+                        app.settings.dark = Some(dark);
+                        let _ = app.settings.save(&app.paths.settings_file);
+                        ui.ctx().set_theme(crate::app::theme_preference(app.settings.dark));
+                        ui.close();
                     }
                 });
                 let toggle_label = if ui.visuals().dark_mode { "Switch to light theme" } else { "Switch to dark theme" };
@@ -273,7 +283,7 @@ pub fn show(app: &mut MimirDesktop, ui: &mut Ui) {
                 ui.horizontal(|ui| {
                     let width = (ui.available_width() - 66.).max(60.);
                     ui.add(TextEdit::singleline(&mut app.state.chat_search).hint_text(hint).desired_width(width)
-                        .frame(Frame::NONE.fill(p.field).corner_radius(egui::CornerRadius::same(16))));
+                        .frame(Frame::NONE.fill(p.field).corner_radius(egui::CornerRadius::same(10))));
                     let qr = ui.button("Add QR").on_hover_text("Add contact from QR");
                     egui::Popup::menu(&qr).show(|ui| {
                         for (label, camera) in [("QR image…", false), ("Camera QR", true)] {
@@ -353,7 +363,7 @@ mod tests {
         set_backup_picked(bad);
         h.get_by_label("Импортировать с телефона").click();
         h.run_steps(2);
-        run_until(&mut h, "the refusal", |h| h.query_by_label("Это не файл бэкапа Mimir!").is_some());
+        run_until(&mut h, "the refusal", |h| h.query_by_label("Это не файл бэкапа YggChat!").is_some());
         // A real backup is staged without a question (there is nothing to lose yet) and the app relaunches.
         let (src_tmp, src) = test_app();
         let zip = tmp.path().join("b.zip");
@@ -397,13 +407,13 @@ mod tests {
         h.get_by_label("Начать").click();
         h.run();
         let profile = h.get_by_label(crate::i18n::tr(crate::i18n::Lang::Ru, crate::i18n::Key::Profile)).rect();
-        let title = h.get_by_label("Mimir").rect();
+        let title = h.get_by_label("YggChat").rect();
         assert_eq!(title.left() - (profile.left() - 8.), 44., "compact toolbar title starts 44 from the toolbar's left edge");
         // The narrowest list (260) still fits title, three 8px dots and the right-hand buttons.
         h.set_size(eframe::egui::vec2(700., 600.));
         h.run_steps(2);
         let add = h.get_by_label(crate::i18n::tr(crate::i18n::Lang::Ru, crate::i18n::Key::AddContact)).rect();
-        assert!(add.left() >= h.get_by_label("Mimir").rect().right() + 6. + 32., "dots end {} past the add button {}", h.get_by_label("Mimir").rect().right() + 38., add.left());
+        assert!(add.left() >= h.get_by_label("YggChat").rect().right() + 6. + 32., "dots end {} past the add button {}", h.get_by_label("YggChat").rect().right() + 38., add.left());
     }
 
     #[test]
@@ -425,7 +435,7 @@ mod tests {
         h.get_by_label("Начать").click();
         h.run();
         assert!(h.query_by_label("Избранное").is_some());
-        assert!(h.query_by_label("Mimir").is_some());
+        assert!(h.query_by_label("YggChat").is_some());
         assert!(h.state().settings.intro_done);
         assert!(Settings::load(&h.state().paths.settings_file).intro_done, "saved to disk, not only in memory");
     }
@@ -477,7 +487,7 @@ mod tests {
             let mut h = test_harness(Settings::default());
             h.set_size(eframe::egui::vec2(800., hgt));
             h.run();
-            let top = h.get_by_label("Добро пожаловать в Mimir").rect().top() - 123.; // rune 96, item spacing 3, space 24 above the title
+            let top = h.get_by_label("Добро пожаловать в YggChat").rect().top() - 123.; // rune 96, item spacing 3, space 24 above the title
             let bottom = h.get_by_label("Импортировать с телефона").rect().bottom();
             let (above, below) = (top, hgt - bottom);
             assert!((above - below).abs() < 3., "height {hgt}: {above} above vs {below} below");

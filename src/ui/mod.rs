@@ -6,7 +6,6 @@ pub mod call;
 pub mod bubble;
 pub mod chat_list;
 pub mod chat_view;
-pub mod chat_background;
 pub mod composer;
 pub mod contact_picker;
 pub mod contact_scan;

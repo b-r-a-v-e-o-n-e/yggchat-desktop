@@ -31,13 +31,23 @@ pub fn set_picked(paths: Vec<PathBuf>) {
     PICKED.with(|p| *p.borrow_mut() = Some(paths));
 }
 
+#[derive(Clone, Copy)]
+pub enum PickKind { Media, Document, Audio }
+
 #[cfg(not(test))]
-fn picker() -> impl FnOnce() -> Option<Vec<PathBuf>> + Send {
-    || crate::platform::file_dialog().pick_files()
+fn picker(kind: PickKind) -> impl FnOnce() -> Option<Vec<PathBuf>> + Send {
+    move || {
+        let dialog = crate::platform::file_dialog();
+        match kind {
+            PickKind::Media => dialog.add_filter("Photos and videos", &["png", "jpg", "jpeg", "webp", "gif", "bmp", "mp4", "mkv", "webm", "mov"]),
+            PickKind::Audio => dialog.add_filter("Music", &["mp3", "wav", "flac", "ogg", "m4a", "aac"]),
+            PickKind::Document => dialog,
+        }.pick_files()
+    }
 }
 
 #[cfg(test)]
-fn picker() -> impl FnOnce() -> Option<Vec<PathBuf>> + Send {
+fn picker(_kind: PickKind) -> impl FnOnce() -> Option<Vec<PathBuf>> + Send {
     let picked = PICKED.with(|p| p.borrow_mut().take());
     move || picked
 }
@@ -65,8 +75,8 @@ fn start(app: &mut MimirDesktop, ctx: &Context, job: impl FnOnce(&MediaSettings,
 }
 
 /// 📎: the system file picker, several files allowed.
-pub fn pick(app: &mut MimirDesktop, ctx: &Context) {
-    let pick = picker();
+pub fn pick(app: &mut MimirDesktop, ctx: &Context, kind: PickKind) {
+    let pick = picker(kind);
     start(app, ctx, move |media, limit| pick().unwrap_or_default().iter().map(|p| stage::stage(p, media, limit)).collect());
 }
 
@@ -185,7 +195,7 @@ fn close_button(ui: &mut Ui, label: &str, p: &Palette) -> bool {
 }
 
 /// The 📎 button left of the input: a tinted paperclip like Android's attach_button.
-pub fn clip_button(ui: &mut Ui, size: f32, label: &str, enabled: bool, p: &Palette) -> bool {
+pub fn clip_button(ui: &mut Ui, size: f32, label: &str, enabled: bool, p: &Palette) -> Option<PickKind> {
     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(size), if enabled { Sense::click() } else { Sense::hover() });
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, label));
     let colour = match () {
@@ -194,7 +204,21 @@ pub fn clip_button(ui: &mut Ui, size: f32, label: &str, enabled: bool, p: &Palet
         _ => p.text_dim,
     };
     paperclip(ui.painter(), rect.center(), colour);
-    resp.on_hover_text(label).clicked()
+    let resp = resp.on_hover_text(label);
+    let mut selected = None;
+    if enabled {
+        egui::Popup::menu(&resp).show(|ui| {
+            ui.set_min_width(218.);
+            for (kind, icon, title) in [
+                (PickKind::Media, egui::include_image!("../../assets/icons/image-outline.svg"), "Photo or video"),
+                (PickKind::Document, egui::include_image!("../../assets/icons/file-outline.svg"), "Document"),
+                (PickKind::Audio, egui::include_image!("../../assets/icons/music-outline.svg"), "Music"),
+            ] {
+                if crate::ui::theme::menu_row(ui, p, icon, title, false) { selected = Some(kind); ui.close(); }
+            }
+        });
+    }
+    selected
 }
 
 /// Two nested U loops, tilted 45° (ic_attach_file), 24 px class.

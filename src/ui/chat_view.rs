@@ -80,11 +80,34 @@ fn now_ms() -> i64 {
 }
 
 fn paint_chat_background(ui: &Ui, p: &Palette, wallpaper: &str) {
-    let rect = ui.available_rect_before_wrap().intersect(ui.clip_rect());
-    if !rect.is_positive() { return; }
-    let painter = ui.painter().with_clip_rect(rect);
+    paint_wallpaper(ui, ui.max_rect(), p, wallpaper);
+}
+
+pub(crate) fn paint_wallpaper(ui: &Ui, rect: Rect, p: &Palette, wallpaper: &str) {
+    let painter = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
     painter.rect_filled(rect, 0., p.canvas);
     match wallpaper {
+        "doodles" => {
+            let ink = p.text_dim.gamma_multiply(0.24);
+            let stroke = Stroke::new(1., ink);
+            let mut y = rect.top() + 16.;
+            let mut row = 0;
+            while y < rect.bottom() {
+                let mut x = rect.left() + 18. + (row % 2) as f32 * 20.;
+                let mut col = 0;
+                while x < rect.right() {
+                    let c = pos2(x, y);
+                    match (row + col) % 4 {
+                        0 => { painter.circle_stroke(c, 9., stroke); painter.line_segment([c + vec2(-13., 5.), c + vec2(13., -5.)], stroke); }
+                        1 => { painter.add(Shape::closed_line(vec![c+vec2(-9.,-7.),c+vec2(9.,-7.),c+vec2(9.,5.),c+vec2(1.,5.),c+vec2(-6.,10.),c+vec2(-6.,5.),c+vec2(-9.,5.)],stroke)); }
+                        2 => { painter.line_segment([c+vec2(-7.,0.),c+vec2(7.,0.)],stroke); painter.line_segment([c+vec2(0.,-7.),c+vec2(0.,7.)],stroke); painter.circle_filled(c+vec2(13.,8.),1.2,ink); }
+                        _ => { painter.add(Shape::closed_line(vec![c+vec2(0.,-11.),c+vec2(10.,0.),c+vec2(0.,11.),c+vec2(-10.,0.)],stroke)); }
+                    }
+                    x += 43.; col += 1;
+                }
+                y += 43.; row += 1;
+            }
+        }
         "dots" => {
             let mut y = rect.top() + 24.;
             while y < rect.bottom() {
@@ -559,7 +582,7 @@ fn header(ui: &mut Ui, state: &mut AppState, data_dir: &Path, lang: Lang, p: &Pa
                 ui.add_space(((44. - lines_h) / 2.).max(0.));
                 ui.add(egui::Label::new(RichText::new(name).font(title_font).color(Color32::WHITE)).selectable(false));
                 if let Some(s) = status {
-                    let c = if online { Color32::from_rgb(0x9f, 0xe5, 0xc9) } else { Color32::from_white_alpha(160) };
+                    let c = if online { Color32::from_rgb(0xa7, 0xd8, 0xff) } else { Color32::from_white_alpha(160) };
                     ui.add(egui::Label::new(RichText::new(s).font(sub_font).color(c)).selectable(false));
                 }
             });
@@ -802,6 +825,7 @@ pub fn show(app: &mut MimirDesktop, ui: &mut Ui, p: &Palette) {
     }
     let lang = app.lang;
     let ctx = ui.ctx().clone();
+    paint_chat_background(ui, p, &app.settings.wallpaper);
     let mut actions = vec![];
     // A read-only group (removed, banned, deleted) has no composer, nor has a channel for anyone but its owner (Android
     // hides the tools; the header still shows the subscriber count). Read-only by the stored flag or the subscription state.
@@ -877,11 +901,6 @@ pub fn show(app: &mut MimirDesktop, ui: &mut Ui, p: &Palette) {
         posters: &mut app.state.posters, ffmpeg: app.state.ffmpeg.as_deref(), player: &app.player,
         font: app.settings.message_font,
     };
-    if app.settings.wallpaper == "classic" {
-        crate::ui::chat_background::paint(ui);
-    } else {
-        paint_chat_background(ui, p, &app.settings.wallpaper);
-    }
     show_timeline(ui, timeline, |t| t.load_older(&core), |ui, m| message_row(ui, m, &mut cx));
     if let Some(a) = message_menu::show(&ctx, menu, lang) {
         actions.push(a);

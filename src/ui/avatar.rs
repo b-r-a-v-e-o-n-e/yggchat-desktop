@@ -11,13 +11,13 @@ use std::{path::Path, sync::mpsc::TryRecvError};
 
 // lightColors from Utils.kt (MimirForAndroid)
 const COLORS: [u32; 30] = [
-    0x6F8F8F, 0x8FB2D4, 0x95AB5F, 0xFDF7BB, 0xCFFCCF, 0xA6EDE6, 0x5151FF, 0xD3A0FF, 0x7CD7A1, 0xAB98FF, 0x52FFBA, 0x8AF1EC, 0xABCE63, 0xD8FFD8, 0xCFFFFF, 0xF8C64B, 0x4E9E4E, 0xE9E9E9, 0xFFBD4D, 0xBD6CFF, 0xFFD6BB, 0x52EFF1, 0xD44CFF, 0x52DFFF, 0xA9A9A9, 0x62BB62, 0xFFE755, 0xCDFF6F, 0xCDE8FF, 0xB0FFB0,
+    0x8BA9CD, 0x9CC0E2, 0xAACAF0, 0xB6D6FF, 0x9CCBFF, 0xB8D7F7, 0x9ABAE0, 0xD3BFFF, 0xAEC8FF, 0xBED2FF, 0xAEDFFF, 0xB7D4E8, 0xB2CCFF, 0xD8CCFF, 0xC5D7F1, 0xE2D5FF, 0xC8DEFF, 0xE6EBF2, 0xC8E6FF, 0xD1E0FF, 0xE0E9FF, 0xC8D8FF, 0xE4D8FF, 0xBFE8FF, 0xD5DAE3, 0xBCD2F5, 0xC9DDFF, 0xE7F0FF, 0xD8EAFF, 0xCFE2FF,
 ];
 
 /// Java `Arrays.hashCode(byte[])` over signed bytes, abs(h) % 30.
 pub fn avatar_color(pubkey: &[u8]) -> Color32 {
     let h = pubkey.iter().fold(1i32, |h, &b| h.wrapping_mul(31).wrapping_add(b as i8 as i32));
-    let c = COLORS[(h.unsigned_abs() % 30) as usize];
+    let c = COLORS[(h.rem_euclid(30)) as usize];
     Color32::from_rgb((c >> 16) as u8, (c >> 8) as u8, c as u8)
 }
 
@@ -56,6 +56,7 @@ fn paint_rounded(painter: &Painter, rect: Rect, base: Color32, r: f32) {
         mesh.indices.extend([0, i, i + 1]);
     }
     painter.add(Shape::mesh(mesh));
+    paint_person_icon(painter, rect, Color32::from_rgb(32, 54, 80));
 }
 
 fn paint_person_icon(painter: &Painter, rect: Rect, color: Color32) {
@@ -74,7 +75,7 @@ fn paint_person_icon(painter: &Painter, rect: Rect, color: Color32) {
 
 /// Saved Messages avatar: accent placeholder with a white bookmark, scaled to `rect` (drawn for 38 px).
 pub fn paint_saved(painter: &Painter, rect: Rect, accent: Color32) {
-    paint_placeholder(painter, rect, accent);
+    paint_rounded(painter, rect, accent, rect.width() / 2.);
     let (c, k) = (rect.center(), rect.width() / 38.);
     let pts = [(-6., -9.), (6., -9.), (6., 9.), (0., 4.), (-6., 9.)].map(|(x, y)| c + eframe::egui::vec2(x, y) * k);
     painter.add(Shape::closed_line(pts.to_vec(), eframe::egui::Stroke::new(2. * k.max(0.75), Color32::WHITE)));
@@ -87,10 +88,7 @@ pub fn paint(ui: &Ui, thumbs: &mut ThumbCache, rect: Rect, path: Option<&Path>, 
     let px = (rect.width() * ui.ctx().pixels_per_point()).ceil() as u32;
     match path.map(|p| thumbs.get_square(ui.ctx(), p, px)) {
         Some(Thumb::Ready(tex, _)) => Image::new(&tex).corner_radius(radius).paint_at(ui, rect),
-        _ => {
-            paint_rounded(ui.painter(), rect, base, radius);
-            paint_person_icon(ui.painter(), rect, Color32::from_white_alpha(210));
-        },
+        _ => paint_rounded(ui.painter(), rect, base, radius),
     }
 }
 
@@ -151,8 +149,8 @@ pub fn pick_button(ui: &mut Ui, thumbs: &mut ThumbCache, pick: &AvatarPick, path
     let enabled = ui.is_enabled() && !busy;
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, label));
     match &pick.preview {
-        Some(tex) => Image::new(tex).corner_radius(4).paint_at(ui, rect),
-        None => paint(ui, thumbs, rect, path, base, 4.),
+        Some(tex) => Image::new(tex).corner_radius(size / 2.).paint_at(ui, rect),
+        None => paint(ui, thumbs, rect, path, base, size / 2.),
     }
     let c = rect.left_bottom() + vec2(18., -18.);
     ui.painter().circle_filled(c, 14., Color32::from_black_alpha(if resp.hovered() { 170 } else { 110 }));
@@ -269,7 +267,7 @@ mod tests {
     // Java Arrays.hashCode(byte[]) over signed bytes, abs(h) % 30, lightColors palette from Utils.kt
     #[test]
     fn avatar_color_matches_android() {
-        assert_eq!(avatar_color(&[1, 2, 3]), Color32::from_rgb(0xD3, 0xA0, 0xFF)); // h=30817 -> idx 7
-        assert_eq!(avatar_color(&[0xFF]), Color32::from_rgb(0x6F, 0x8F, 0x8F)); // h=30 -> idx 0
+        assert_eq!(avatar_color(&[1, 2, 3]), Color32::from_rgb(0xD3, 0xBF, 0xFF)); // h=30817 -> idx 7
+        assert_eq!(avatar_color(&[0xFF]), Color32::from_rgb(0x8B, 0xA9, 0xCD)); // h=30 -> idx 0
     }
 }

@@ -24,7 +24,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-const LATEST: &str = "https://api.github.com/repos/JB-SelfCompany/mimir-desktop/releases/latest";
+const LATEST: &str = "https://api.github.com/repos/b-r-a-v-e-o-n-e/mimir-desktop/releases/latest";
 const EVERY: Duration = Duration::from_secs(24 * 3600);
 /// How often the checker re-reads the setting, so turning it on does not wait for `EVERY`.
 const POLL: Duration = Duration::from_secs(60);
@@ -107,12 +107,18 @@ pub fn this_install() -> Install {
 
 /// The release archive \`install\` updates from (asset names fixed with the release workflow).
 fn asset(release: &Release, install: Install) -> Option<&Asset> {
-    let name = match install {
-        Install::Windows => format!("mimir-desktop-{}-windows-x86_64.zip", release.tag_name),
-        Install::LinuxArchive => format!("mimir-desktop-{}-linux-x86_64.tar.gz", release.tag_name),
+    let names = match install {
+        Install::Windows => vec![
+            format!("yggchat-desktop-{}-windows-x86_64.zip", release.tag_name),
+            format!("mimir-desktop-{}-windows-x86_64.zip", release.tag_name),
+        ],
+        Install::LinuxArchive => vec![
+            format!("yggchat-desktop-{}-linux-x86_64.tar.gz", release.tag_name),
+            format!("mimir-desktop-{}-linux-x86_64.tar.gz", release.tag_name),
+        ],
         Install::Package => return None,
     };
-    release.assets.iter().find(|a| a.name == name)
+    release.assets.iter().find(|a| names.iter().any(|n| a.name == *n))
 }
 
 /// Whether this copy can install \`release\` itself.

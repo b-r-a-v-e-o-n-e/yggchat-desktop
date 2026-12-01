@@ -67,7 +67,7 @@ fn build(tx: Sender<Event>, ctx: egui::Context, lang: Lang) -> Result<tray_icon:
             show_from_tray(&tx, &ctx);
         }
     }));
-    let icon = TrayIconBuilder::new().with_tooltip("Mimir").with_icon(icon).with_menu(Box::new(menu)).with_menu_on_left_click(false).build()?;
+    let icon = TrayIconBuilder::new().with_tooltip("YggChat").with_icon(icon).with_menu(Box::new(menu)).with_menu_on_left_click(false).build()?;
     Ok(icon)
 }
 

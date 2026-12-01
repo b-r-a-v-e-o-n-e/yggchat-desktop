@@ -34,18 +34,18 @@ pub enum Section {
     About,
 }
 
-fn section_icon(section: Section) -> &'static str {
+fn section_icon(section: Section) -> egui::ImageSource<'static> {
     match section {
-        Section::Receive => "👥",
-        Section::Images => "🖼",
-        Section::Priority => "⚙",
-        Section::Voice => "🎤",
-        Section::Font => "🔤",
-        Section::Appearance => "🎨",
-        Section::Backup => "💾",
-        Section::Files => "📁",
-        Section::Advanced => "🛠",
-        Section::About => "ℹ",
+        Section::Receive => egui::include_image!("../../../assets/icons/lock-outline.svg"),
+        Section::Images => egui::include_image!("../../../assets/icons/image-outline.svg"),
+        Section::Priority => egui::include_image!("../../../assets/icons/tune.svg"),
+        Section::Voice => egui::include_image!("../../../assets/icons/microphone-outline.svg"),
+        Section::Font => egui::include_image!("../../../assets/icons/edit-outline.svg"),
+        Section::Appearance => egui::include_image!("../../../assets/icons/palette-outline.svg"),
+        Section::Backup => egui::include_image!("../../../assets/icons/arrow-down-circle-outline.svg"),
+        Section::Files => egui::include_image!("../../../assets/icons/folder-outline.svg"),
+        Section::Advanced => egui::include_image!("../../../assets/icons/tune.svg"),
+        Section::About => egui::include_image!("../../../assets/icons/info-outline.svg"),
     }
 }
 
@@ -324,14 +324,14 @@ fn body(app: &mut MimirDesktop, ui: &mut egui::Ui, section: Section) {
 }
 
 /// A left-aligned category row (Android settings rows are left-aligned titles); accent fill when selected.
-fn nav_row(ui: &mut egui::Ui, p: &Palette, text: &str, icon: &str, selected: bool) -> bool {
+fn nav_row(ui: &mut egui::Ui, p: &Palette, text: &str, icon: egui::ImageSource<'static>, selected: bool) -> bool {
     let (rect, resp) = ui.allocate_exact_size(vec2(NAV_W, 32.), Sense::click());
     resp.widget_info(|| WidgetInfo::selected(Role::Button, true, selected, text));
-    let fill = if selected { p.accent } else if resp.hovered() { p.field } else { Color32::TRANSPARENT };
-    ui.painter().rect_filled(rect, 3., fill);
-    let color = if selected { Color32::BLACK } else { p.text };
-    ui.painter().text(rect.left_center() + vec2(10., 0.), Align2::LEFT_CENTER, icon, FontId::proportional(14.), color);
-    ui.painter().text(rect.left_center() + vec2(34., 0.), Align2::LEFT_CENTER, text, FontId::proportional(13.), color);
+    let fill = if selected { p.selected } else if resp.hovered() { p.field } else { Color32::TRANSPARENT };
+    ui.painter().rect_filled(rect, 8., fill);
+    let color = p.text;
+    egui::Image::new(icon).tint(if selected { p.accent } else { p.text_dim }).paint_at(ui, egui::Rect::from_center_size(rect.left_center() + vec2(20., 0.), vec2(21., 21.)));
+    ui.painter().text(rect.left_center() + vec2(42., 0.), Align2::LEFT_CENTER, text, FontId::proportional(13.), color);
     resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
 }
 
@@ -356,7 +356,7 @@ pub fn show(app: &mut MimirDesktop, ctx: &egui::Context) {
         // The modal is at most 560 px tall (less on short windows, but never shorter than the category list); the
         // panes take what is left under the header and the content pane scrolls.
         let h = ((ctx.content_rect().height() - 80.).min(560.) - 48.).max(Section::ALL.len() as f32 * 34.);
-        ui.set_width(800.);
+        ui.set_width((ctx.content_rect().width() - 48.).clamp(620., 800.));
         ui.horizontal(|ui| {
             ui.label(RichText::new(tr(lang, Key::Settings)).size(16.).family(egui::FontFamily::Name("bold".into())));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| close = close_button(ui, &p, tr(lang, Key::Close)).clicked());
@@ -609,7 +609,7 @@ mod tests {
         super::set_backup_picked(bad);
         h.get_by_label("Восстановление данных").click();
         h.run_steps(2);
-        run_until(&mut h, "the refusal", |h| h.query_all_by_label("Это не файл бэкапа Mimir!").next().is_some());
+        run_until(&mut h, "the refusal", |h| h.query_all_by_label("Это не файл бэкапа YggChat!").next().is_some());
         assert!(h.state().state.settings_ui.job_failed && h.state().state.settings_ui.confirm.is_none());
         // Our backup: Android's warning first, then it is staged and the app relaunches.
         super::set_backup_picked(dest);

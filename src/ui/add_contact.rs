@@ -74,7 +74,7 @@ pub fn show(app: &mut MimirDesktop, ctx: &egui::Context) {
                         if d.name.trim().is_empty() { d.name = name.unwrap_or_default(); }
                         d.error = None; d.qr_error = None;
                     }
-                    None => d.qr_error = Some("Not a valid Mimir contact QR.".into()),
+                    None => d.qr_error = Some("Not a valid YggChat contact QR.".into()),
                 }
             }
             Ok(Err(e)) => { d.qr_scan = None; d.qr_error = Some(e); }
