@@ -27,7 +27,7 @@ const FONT_NAMES: [Key; 5] = [Key::FontVerySmall, Key::FontSmall, Key::FontMediu
 const WALLPAPERS: [(&str, &str); 18] = [("classic", "Classic"), ("doodles", "Doodles"), ("dots", "Soft dots"), ("grid", "Fine grid"), ("aurora", "Aurora"), ("waves", "Waves"), ("circuit", "Circuit"), ("orbit", "Orbit"), ("botanical", "Botanical"), ("contours", "Contours"), ("freeform", "Freeform"), ("bold", "Playful"), ("squiggles", "Squiggles"), ("winter", "Winter"), ("social", "Social"), ("floral", "Floral"), ("rhythm", "Rhythm"), ("cosmic", "Cosmic")];
 
 const SITE: &str = "https://github.com/b-r-a-v-e-o-n-e";
-const ANDROID_REPO: &str = "https://github.com/b-r-a-v-e-o-n-e/yggchat-android";
+const REPO_ANDROID: &str = "https://github.com/b-r-a-v-e-o-n-e/yggchat-android";
 const DESKTOP_REPO: &str = "https://github.com/b-r-a-v-e-o-n-e/yggchat-desktop";
 const RELEASES: &str = "https://github.com/b-r-a-v-e-o-n-e/yggchat-desktop/releases";
 
@@ -275,7 +275,7 @@ pub fn about(app: &mut MimirDesktop, ui: &mut egui::Ui) {
     ui.add_space(8.);
     ui.label(RichText::new(tr(lang, Key::Links)).size(14.).family(FontFamily::Name("bold".into())).color(p.text));
     ui.horizontal_wrapped(|ui| {
-        for (label, url) in [("GitHub profile", SITE), ("Android repo", ANDROID_REPO), ("Desktop repo", DESKTOP_REPO), ("Releases", RELEASES)] {
+        for (label, url) in [("GitHub profile", SITE), ("Android repo", REPO_ANDROID), ("Desktop repo", DESKTOP_REPO), ("Releases", RELEASES)] {
             if ui.add_sized([150., 36.], Button::new(label).fill(p.field)).on_hover_text(url).clicked() {
                 ui.ctx().open_url(OpenUrl::new_tab(url));
             }
