@@ -489,7 +489,10 @@ mod tests {
             let mut h = test_harness(Settings::default());
             h.set_size(eframe::egui::vec2(800., hgt));
             h.run();
-            let top = h.get_by_label("Добро пожаловать в YggChat").rect().top() - 123.; // rune 96, item spacing 3, space 24 above the title
+            // Measure the actual logo bounds rather than subtracting the old 96px logo height.
+            let logo = h.get_by_role_and_label(Role::Image, "YggChat logo").rect();
+            assert!((logo.height() - 154.).abs() < 0.5, "keep the enlarged welcome logo");
+            let top = logo.top();
             let bottom = h.get_by_label("Импортировать с телефона").rect().bottom();
             let (above, below) = (top, hgt - bottom);
             assert!((above - below).abs() < 3., "height {hgt}: {above} above vs {below} below");

@@ -4,7 +4,7 @@ use eframe::egui::{self, vec2, Button, CentralPanel, Frame, RichText, Sense, Tex
 
 /// YggChat application logo.
 pub fn rune(ui: &mut egui::Ui, _p: &Palette) {
-    let (rect, _) = ui.allocate_exact_size(vec2(154., 154.), Sense::hover());
+    let (rect, response) = ui.allocate_exact_size(vec2(154., 154.), Sense::hover());
     let id = egui::Id::new("ygg-startup-logo");
     let cached = ui.ctx().data_mut(|d| d.get_temp::<egui::TextureHandle>(id));
     let tex = if let Some(t) = cached { t } else {
@@ -14,6 +14,7 @@ pub fn rune(ui: &mut egui::Ui, _p: &Palette) {
         ui.ctx().data_mut(|d| d.insert_temp(id, t.clone())); t
     };
     egui::Image::new((tex.id(), rect.size())).paint_at(ui, rect);
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, "YggChat logo"));
 }
 
 /// The startup screen while `backup::restore` runs: the rune, a spinner and `text`; with `close` (another
