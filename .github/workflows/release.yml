@@ -1,4 +1,4 @@
-name: Release
+name: YggChat Desktop Release
 # A v* tag builds every asset and publishes the GitHub Release; a manual run builds the same assets as run artifacts only.
 on:
   push:
@@ -75,20 +75,23 @@ jobs:
         shell: bash
         working-directory: mimir-desktop
         run: |
-          tag=${GITHUB_REF_NAME//\//-}  # a manual run on a branch: its name, / made -
-          name=mimir-desktop-$tag-${{ runner.os == 'Windows' && 'windows-x86_64' || 'linux-x86_64' }}
+          set -euo pipefail
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Expected a numeric Cargo version"; exit 1; }
+          tag="v$version"
+          name=yggchat-desktop-$tag-${{ runner.os == 'Windows' && 'windows-x86_64' || 'linux-x86_64' }}
           mkdir -p dist/$name out
           cp LICENSE README.md dist/$name/
           if [ "${{ runner.os }}" = Windows ]; then
             cp target/release/mimir-desktop.exe dist/$name/
             cp ffmpeg-win64/ffmpeg.exe ffmpeg-win64/FFMPEG-LICENSE.txt dist/$name/
             (cd dist && 7z a -tzip -mx=9 ../out/$name.zip $name >/dev/null)
-            version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
             inno=$(cygpath -u "$RUNNER_TEMP")/inno
             curl -fsSL -o inno.exe "$INNO_URL"
             echo "$INNO_SHA256  inno.exe" | sha256sum -c -
             MSYS_NO_PATHCONV=1 ./inno.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /PORTABLE=1 "/DIR=$(cygpath -w "$inno")"
             MSYS_NO_PATHCONV=1 "$inno/ISCC.exe" /Q "/DVersion=$version" "/DTag=$tag" "/DSourceDir=$(cygpath -w "$PWD/dist/$name")" "/O$(cygpath -w "$PWD/out")" packaging/windows/mimir.iss
+            mv "out/mimir-desktop-$tag-windows-x86_64-setup.exe" "out/yggchat-desktop-$tag-windows-x86_64-setup.exe"
           else
             cp target/release/mimir-desktop dist/$name/
             tar -C dist -cf - $name | gzip -9 > out/$name.tar.gz
@@ -108,11 +111,25 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: out
-          pattern: "{Linux,Windows}"
-          merge-multiple: true
+          name: Linux
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          name: Windows
       - name: SHA256SUMS
         working-directory: out
-        run: sha256sum * > SHA256SUMS && cat SHA256SUMS
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(*.tar.gz *.zip *.exe *.deb)
+          [[ ${#files[@]} -eq 4 ]] || { echo "::error::Expected four release files"; ls -la; exit 1; }
+          sha256sum "${files[@]}" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YggChat-Desktop-Release
+          path: out/*
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: SHA256SUMS
